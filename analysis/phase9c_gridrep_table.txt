@@ -1,0 +1,53 @@
+Phase 9C-0b — angular representation with a free format/grid
+
+A) asymmetry parameter g  (truth = full 1 deg field, trapz)
+cell                         truth    quad19     trunc  trunc+19   tab_L2*
+HongPlate_Id9_x2_face      0.03848   0.03824   0.03848   0.03825   0.03886
+HongPlate_Id9_x5_edge      0.88195   0.87241   0.88196   0.87243   0.84424  [9A-invalid]
+HongPlate_Id9_x5_face      0.36511   0.35942   0.36511   0.35916   0.31871
+
+A2) what the consumer sees today (stored SH sampled on the 19 za_inc nodes, interpolated back):
+cell                      err_full  err_peak g(19-node trapz)
+HongPlate_Id9_x2_face       0.0319    0.0260       -0.59%
+HongPlate_Id9_x5_edge       0.1022    0.0805       -1.08%
+HongPlate_Id9_x5_face       0.2525    0.1479       -1.63%
+  (*) tab_L2 = g of the L2-sized tabulation -> NOT equal accuracy;
+      see B1, it is off by 1-13% and is listed only to show that.
+
+B) stored numbers per element
+criteria: err_full <= 0.005 (production), err_peak <= 0.005 (forward band th<=40 deg), |dg|/g <= 1e-3
+SH@ntrunc metrics (what "full-eps" actually buys):
+cell                     ntrunc     n_SH  err_full  err_peak    |dg|/g
+HongPlate_Id9_x2_face        10       66    0.0014    0.0013   1.7e-05
+HongPlate_Id9_x5_edge       129     8515    0.0009    0.0010   1.6e-05
+HongPlate_Id9_x5_face        25      351    0.0053    0.0040   1.7e-05
+
+bytes ratio = 4*N_tab / (8*n_SH)  (float32 table vs complex64 SH)
+tabulation node counts per element:
+cell                       n_thL2  n_th_g2  n_th_g3 n_th_mix n_ph_mix    r_L2    r_g3   r_mix   b_mix
+HongPlate_Id9_x2_face          11       25       33      116        8    0.17    0.50   14.06    7.03
+HongPlate_Id9_x5_edge          32       13       23       92       82    0.06    0.00    0.89    0.44
+HongPlate_Id9_x5_face          11       16       27       96       16    0.03    0.08    4.38    2.19
+
+mixed metrics at n_th_mix x n_ph_mix (all three criteria met):
+cell                      err_full  err_peak    |dg|/g
+HongPlate_Id9_x2_face       0.0007    0.0034   9.0e-04
+HongPlate_Id9_x5_edge       0.0002    0.0050   1.0e-04
+HongPlate_Id9_x5_face       0.0004    0.0045   4.3e-04
+
+g(19-node trapz) is what rttov.assp2g forms today from za_grid;
+its error vs the 1 deg field is the pure quadrature loss.
+n_thL2 = L2-only tabulation; it PASSES err_full but fails
+         err_peak / g -> the production norm has a blind spot
+         at the forward lobe (w=sin(theta) -> 0).
+n_th_mix / n_ph_mix = honest equal-accuracy 2-D tabulation.
+ratio < 1 -> that representation is smaller than SH at ntrunc.
+
+C) band-limit scan on HongPlate_Id9_x5_edge (ntrunc_full=129): the node count
+   saturates while n_SH grows as lmax^2 -> the ratio falls.
+lmax         n_SH     n_th    n_phi    count    bytes
+10             66      131       44    87.33    43.67
+20            231      113       66    32.29    16.14
+40            861      103       74     8.85     4.43
+60           1891      100       76     4.02     2.01
+90           4186       97       78     1.81     0.90

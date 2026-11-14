@@ -2,8 +2,10 @@
 
 **Single scattering properties of randomly oriented hydrometeors (ADDA → ARTS SSDB)**
 
-*Version: 2026-11-10 · repo state: Phases 0–8 complete (modernization plan done), Phase 9A
-scanned (analytic diffraction-peak model, not yet wired in) — backscatter Mueller export
+*Version: 2026-11-14 · repo state: Phases 0–8 complete (modernization plan done), Phase 9A
+scanned (analytic diffraction-peak model, not yet wired in), Phase 9C-0a/0b closed both the
+SSDB-hybrid *and* the tabulation alternative (the remaining lever is the consumer's angular
+grid) — backscatter Mueller export
 (`beta_0.9.1`) and NetCDF4 Mueller artifacts live; ARO/TRO backlog ready for HPC production runs*
 
 ---
@@ -181,6 +183,24 @@ DDA/
  (analysis-only): **conditional GO** for a gated model+residual hybrid — big
  spectral savings where the eikonal model is valid (face-on cells), actively
  harmful at grazing incidence. Nothing wired into the pipeline yet (§1.9; report §9).
+- **Phase 9C-0a done (2026-11-13):** the split **cannot** be shipped inside the
+ SSDB product: it exists only before the square (the residual to store is
+ dominated by the cross term `2 Re(F g*)`, ntrunc 18 vs 25 at x=5 face), so the
+ 9C "descriptor + low-ntrunc residual" hybrid is closed (§1.9.8; report §9.6).
+ By-product: the ARO forward peak is scalar-diffraction like (cone residual
+ ≤2.8e-2), so a single scalar profile is a sufficient descriptor for the
+ internal 9B route.
+- **Phase 9C-0b done (2026-11-14):** with a free format and a free angular grid,
+ **neither** a format change **nor** a tabulated phase matrix buys anything
+ substantial. A non-uniform node grid needs 14.1× / 4.4× more samples than the SH
+ coefficients at equal accuracy (x=2 / x=5 face); a band-limit scan shows the ratio
+ falling as $l_{\max}^{-2}$ and crossing 1 only near $l_{\max}\approx125$, so the best
+ case is ~1–2× count / ~2–4× bytes on the extreme-bandwidth cells (and it would trade
+ away the Wigner-rotation algebra). The earlier 3–30× "tabulation win" was an artefact of the
+ production norm's `sin(theta)` weight. What *does* cost a factor 6–50 in peak accuracy
+ is the consumer: the ARO reader resamples the stored SH onto 19 polar points.
+ The remaining lever is therefore the ARTS-side grid (R1, zero storage cost);
+ R2 withdrawn, R3 stays NO-GO (§1.9.9; report §9.7).
 - **Production ADDA binary: 1.4.0** (locally built; equivalence-gated against 1.2 and
  1.5.0-alpha3, §4.2). Cluster branch configs still default to 1.2 until an MPI 1.4
  build exists there — override with `ADDA_BINARY`/`ADDA_VERSION` (§3.5).
@@ -1272,6 +1292,134 @@ Where the payoff lands, in the language of §1.9.3:
  that.
 - Before building it, 9B must benchmark against a plain adaptive-eps re-balance (no model) —
  Phase-8's laws already capture part of the same trend.
+
+### 1.9.8 Why the split cannot be shipped at Mueller level (Phase 9C-0a)
+
+§1.9.7 rules out shipping the model's *SH tail*. The remaining SSDB hope was the other
+shape: ship the **descriptor** and let the consumer add the analytic peak to the stored
+residual — but on the *already orientation-averaged* Mueller matrix, since that is what the
+product contains. Phase 9C-0a (`analysis/phase9c_paramfit.py`, no new ADDA solves, run on
+the Phase-9A angular dumps) tested exactly that and killed it, for an algebraic reason worth
+recording once.
+
+The split lives at amplitude level and is **quadratic** there:
+
+$$
+M[f]\;=\;M[F]\;+\;\underbrace{2\,\mathrm{Re}\big(F\otimes g^{*}\big)}_{\text{cross term, }\mathcal{O}(g)}
+\;+\;\underbrace{M[g]}_{\mathcal{O}(g^{2})} .
+\tag{1.9.16}
+$$
+
+The α/γ average (`rawdata2average`) and the Wigner reframing (`mueller2phase_reexpand`) are
+linear **on $M$** per orientation, so an average of (1.9.16) cannot be assembled from
+$\langle M[F]\rangle$ plus a stored $\langle M[g]\rangle$: a per-orientation amplitude
+descriptor would have to be shipped *together with its orientation*, which is the raw grid
+again. A Mueller-level model must therefore store $M[f]-M_{\text{param}}$, and (1.9.16) says
+that difference is dominated by the **cross term**, which carries the peak's bandwidth
+because the peak is what is being removed.
+
+Measured (`ntrunc`, full-eps rule, production `eps_sphexp`):
+
+| cell | full field | `M[f]−M[F]` | cross term | `M[g]` |
+|---|---|---|---|---|
+| $x=2$ face | 10 | 8 | 8 | **3** |
+| $x=5$ face | 25 | 19 | 18 | **6** |
+| $x=5$ edge (invalid) | 129 | 129 | 62 | 113 |
+
+So the 12.5× win of Fig. 10 exists **only before the square**. Twelve concrete Mueller-level
+candidates — Airy, damped Airy, Gauss and Lorentz profiles with the amplitude profiled out
+(2–3 parameters each) × 8 support-window widths, plus a 2-D information bound that uses the
+eikonal model's *own* $M_{11}$ shape with a single fitted amplitude — land at
+$n_{\text{trunc}}$ 23 / 9 against 25 / 10 for the plain field ($x=5$ / $x=2$ face). The
+information bound proves the descriptor is not the limitation.
+
+A second, independent blocker is geometric: a forward-cone model needs a support window
+(the profiles are functions of $\sin\theta$, which is blind to the backscatter pole —
+unwindowed they put the full forward amplitude at $\theta=180°$), and the window's edge is
+itself a broadband step (at $x=2$ it adds more coefficients than the model saves, since the
+whole field only needs $n_{\text{trunc}}=10$).
+
+**Positive by-product (reusable in 9B).** The ARO forward peak *is* polarization-neutral:
+with a scalar amplitude ($s_1=s_2$, $s_3=s_4=0$) the cone-relative residual is
+$5.5\cdot10^{-3}$ ($x=5$ face) and $2.8\cdot10^{-2}$ ($x=2$ face), with $M_{33}=M_{44}=M_{11}$
+and off-diagonal peak content $\lesssim7\cdot10^{-3}$ of $M_{11}$. So wherever the model is
+valid, **one scalar profile** (plus the incident Stokes vector) is a sufficient descriptor —
+no per-element amplitude tensor is needed.
+
+**Verdict:** the SSDB hybrid (9C Option 2) is closed; 9C Option 1
+(reconstruct-before-export, format untouched) is unaffected and is what 9B would deliver.
+Report §9.6.
+
+### 1.9.9 The format is fine — the reader's 19-point grid is not (Phase 9C-0b)
+
+9C-0a ruled out compressing the peak into coefficients. The natural follow-up was
+"then change the format / the angular grid" — the *format* is ours. 9C-0b
+(`analysis/phase9c_gridrep.py`, Phase-9A dumps, no new solves) tested both halves of
+that and found the premise wrong in an instructive way.
+
+**The reader throws the peak away.** The ARO branch of `assp.py` calls
+`create_regular_representation(phamat_sph, lmax, grid_size_theta=nza)` with
+`nza = len(za_inc) = 19`, and `sph.py` synthesises on at least $2n_{\text{trunc}}+2$
+polar points and then **interpolates down to 19**. So the consumer never sees the
+stored field. Measured (x=2 face / x=5 face, 10° spacing against a lobe whose
+half-width is ~18°):
+
+| quantity | x=2 face | x=5 edge | x=5 face |
+|---|---|---|---|
+| consumer `err_full` | 0.032 | 0.102 | 0.252 |
+| consumer `err_peak` (θ ≤ 40°) | 0.026 | 0.081 | 0.148 |
+| g, coarse trapz (what `assp2g` does) | −0.6 % | −1.1 % | −1.6 % |
+| g, SH truncation alone | 0.0 % | 0.0 % | 0.0 % |
+
+The phase-matrix shape is off by 6–50× the production tolerance, yet g survives almost
+unharmed because the SH band-limit has already smoothed the field before the coarse
+trapz — which is why nobody noticed. **The fix costs no storage:** decouple
+`za_sca` from `za_inc` and synthesise on ≥ $2n_{\text{trunc}}+2$ points (the reader's
+own comment says the ARTS convention could be replaced by two independent grids).
+The loss grows with $x$ (at $x=10$ the lobe is ~9° wide, i.e. at the 10° sampling).
+
+**Tabulation is not the cheaper representation.** With all three criteria enforced at
+once — production `err_full ≤ 0.005`, unweighted `err_peak ≤ 0.005` over θ ≤ 40°, and
+$|\Delta g|/g \le 10^{-3}$ — greedy non-uniform node growth gives
+
+| cell | $n_{\text{trunc}}$ | SH coefficients | tabulated samples | ratio |
+|---|---|---|---|---|
+| x=2 face | 10 | 66 | 928 (116 θ × 8 φ) | 14.1 |
+| x=5 edge | 129 | 8515 | 7544 (92 × 82) | 0.89 |
+| x=5 face | 25 | 351 | 1536 (96 × 16) | 4.4 |
+
+The count ratio falls with bandwidth, so the widest dump was additionally band-limited
+to $l_{\max}=10\ldots90$ and both budgets measured on the *same* field:
+
+| $l_{\max}$ | 10 | 20 | 40 | 60 | 90 |
+|---|---|---|---|---|---|
+| tab/SH (count) | 87.3 | 32.3 | 8.9 | 4.0 | 1.8 |
+| tab/SH (bytes, float32 vs complex64) | 43.7 | 16.1 | 4.4 | 2.0 | 0.90 |
+
+The node count **saturates** (~7.6 k; the θ spacing pins at the 1° source grid, where
+`err_peak` bottoms out) while the SH count grows as $l_{\max}^2/2$, so the ratio falls
+as $l_{\max}^{-2}$ and crosses 1 near $l_{\max}\approx125$. The law extrapolates to
+0.88 (count) / 0.44 (bytes) at $l_{\max}=129$ — exactly the measured x=5-edge cell —
+and 0.46 / 0.23 at 179. Reading it as an upper bound (the saturation is grid-limited,
+and a band-limited field cannot be represented by fewer than $\sim l_{\max}^2/2$ numbers
+in any scheme), a tabulated ARO product would save at most ~1–2× in count / ~2–4× in
+bytes across $n_{\text{trunc}}\approx130\ldots180$ (the 179-class specular cones) and
+lose 4–90× in count (2–44× in bytes) on the bulk of the size grid — while giving up the
+Wigner-rotation algebra that §1.6 exists for.
+
+The trap that made tabulation look 3–30× smaller: sized by the production norm alone,
+11 nodes pass `err_full = 0.005` while being **12.7 % wrong in g** and 10 % wrong in
+the peak band. The full-eps weight $w=\sin\theta$ vanishes at $\theta\to0$ — the norm
+discounts exactly the feature it was introduced to police. It is a safe sizing rule for
+SH (whose truncation error really is dominated by the peak's ℓ-tail) but an unsafe rule
+for any grid product. Any node-based future product must add `err_peak` and a moment
+check to its acceptance test.
+
+**Verdict:** the SSDB *format* stays as it is; the actionable item is the consumer-side
+grid (9C "R1", zero storage cost, 6–50× better peak fidelity). R2 (tabulate instead of
+SH) is withdrawn as a storage strategy — at best ~1–2× count / ~2–4× bytes on the
+extreme-bandwidth cells, 4–90× worse on the bulk — and R3 (analytic peak + residual)
+stays NO-GO per §1.9.8. Report §9.7.
 
 ---
 

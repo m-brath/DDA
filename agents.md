@@ -158,11 +158,41 @@ reference patterns only.**
    residuals by the **full-eps** criterion, never own-eps. Backscatter theta=180
    stays on the Phase-6 `backMat` route (model is wrong there). Nothing wired
    into the pipeline (9B would add the per-cell gate + reconstruction in
-   `rawdata2average`); SSDB-format hybrid = no-go for now. Plan
-   `plans/forward_peak_plan.md`, scan `analysis/phase9_fwdmodel_scan.py` (+
+   `rawdata2average`). Plan `plans/forward_peak_plan.md`, scan
+   `analysis/phase9_fwdmodel_scan.py` (+
    `phase9_dump_grids.py` feeding the manual figures fig08–fig12 — renumbered
    2026-11-11 to document order, mapping in report §15.5), results
    `analysis/phase9_results.json`, report §9.
+   **9C-0a done (2026-11-13): the SSDB hybrid is NO-GO structurally** —
+   `analysis/phase9c_paramfit.py` (no new ADDA solves) shows a Mueller-level
+   compact peak model cannot keep the amplitude-level gain: best case
+   ntrunc 23/9 vs 25/10 full (x=5/x=2 face) against 6/3 for the amplitude
+   split, because the residual to store is `M[f]−M[F]` = `M[g]` (ntrunc 6)
+   **+ the cross term** (ntrunc 18 ≈ full). Secondary positive result: the ARO
+   forward peak is scalar-diffraction like (cone residual 5.5e-3, M33=M44=M11,
+   off-diagonals ≲7e-3), so one scalar profile is a sufficient descriptor where
+   the model is valid — useful for internal 9B only. Report §9.6.
+   **9C-0b done (2026-11-14): free format + free angular grid decide nothing;
+   the consumer's 19-point grid does.** `analysis/phase9c_gridrep.py` (same
+   dumps, no solves): (A) the ARO reader synthesises the stored SH at
+   `grid_size_theta = nza = 19` (`assp.py:446` → `sph.create_regular_representation`,
+   which builds ≥2·ntrunc+2 then interpolates down), costing `err_full`
+   0.032/0.102/0.252 and `err_peak` 0.026/0.081/0.148 at x=2 face / x=5 edge /
+   x=5 face = **6–50× the production 0.005** (g only 0.6–1.6 % — pure
+   quadrature loss; the SH low-pass moves it <0.02 %; truncation alone costs
+   Δg=1.4e-5 = projection floor). (B) at equal accuracy (`err_full`+`err_peak`
+   ≤0.005 **and** |Δg|/g ≤1e-3) tabulation needs 928/7544/1536 samples vs
+   66/8515/351 SH coefficients = 14.1×/0.89×/4.4×. (C) a band-limit scan
+   (lmax 10→90 on the widest dump) shows the node count saturating (~7.6k,
+   grid-limited) while n_SH ∝ lmax²/2: count ratio 87.3→1.8, crossing 1 near
+   lmax≈125; the lmax⁻² law extrapolates to 0.88/0.44 at lmax=129 (measured
+   x=5-edge: 0.89/0.44) and 0.46/0.23 at 179. **Upper bound ~1–2× count /
+   ~2–4× bytes on ntrunc≈130–180 cells, 4–90× worse on the bulk**, and it
+   would trade away the Wigner-rotation algebra. The apparent 3–30× tabulation win was an artefact of the
+   production norm's sinθ weight (11 nodes pass err_full=0.005 while 12.7 %
+   wrong in g).
+   ⇒ R1 (fix the ARTS-side grid, zero storage) is the only lever worth pulling;
+   R2 withdrawn, R3 NO-GO. Report §9.7, manual §1.9.9.
 - **Project manual added** (`docs/DDA-manual.md`, 2026-11-06): the maintainer-facing
   single reference — physics theory, pipeline architecture/call graphs, config contract
   walkthrough, local/HPC runbooks, validation gates, gotcha catalogue. Read it alongside

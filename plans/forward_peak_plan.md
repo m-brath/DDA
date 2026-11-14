@@ -126,6 +126,44 @@ scripts, configs, exports, or baselines in 9A.
   (`scatmodel_id`, residual coeffs at low ntrunc, model descriptor; consumer
   evaluates the peak analytically — better angular resolution at equal volume;
   needs ARTS/RTTOV-side implementation + database version bump).
+  - **9C-0a DONE (2026-11-13): Option 2 = NO-GO, structurally.**
+    `analysis/phase9c_paramfit.py` on the Phase-9A dumps (no ADDA solve).
+    **Q1 FAIL**: best compact Mueller-level model (4 profile families ×
+    8 support-window widths, plus a 2-D information bound using the eikonal
+    M11 shape itself) reaches ntrunc 23/9 vs 25/10 full at x=5/x=2 face — no
+    gain — while the amplitude split gives 6/3. **Q2 PASS**: the peak is
+    scalar-diffraction like (cone residual 5.5e-3 / 2.8e-2; M33=M44=M11,
+    off-diagonals ≲7e-3), so a *single scalar* profile is a valid descriptor
+    where the model is valid. Root cause measured: `M[f]−M[F]` = `M[g]` (2nd
+    order in g, ntrunc 6) **+ cross term** (1st order, ntrunc 18 ≈ full 25);
+    a Mueller-level model must store the cross term, so the pre-square gain
+    cannot be shipped. Report §9.6. Only Option 1 survives on the SSDB side.
+  - **9C-0b DONE (2026-11-14): the format is not the blocker — the reader grid is.**
+    `analysis/phase9c_gridrep.py` (Phase-9A dumps, no solves), three questions:
+    **(A) grid:** the ARO reader synthesises the stored SH at
+    `grid_size_theta = nza = len(za_inc) = 19` (`assp.py:446` →
+    `sph.create_regular_representation`, which builds ≥2·ntrunc+2 and then
+    interpolates down), so today's consumer sees a 19-point resampling of the field.
+    Cost measured: `err_full` 0.032/0.102/0.252 and `err_peak` 0.026/0.081/0.148 at
+    x=2 face / x=5 edge / x=5 face — **6–50× the production 0.005 tolerance** — plus
+    g off by 0.6/1.1/1.6 %. SH truncation alone costs *nothing* in g (Δg 1.4e-5 =
+    projection floor): a band-limit preserves all ℓ ≤ ntrunc moments.
+    **(B) representation:** at equal accuracy (`err_full ≤ 0.005` **and**
+    `err_peak ≤ 0.005` **and** |Δg|/g ≤ 1e-3, 2-D greedy node growth) a tabulation
+    needs 928 / 7544 / 1536 samples vs 66 / 8515 / 351 SH coefficients — i.e.
+    **14.1× / 0.89× / 4.4×**. The apparent 3–30× tabulation win came from sizing nodes
+    with the production norm alone: 11 nodes pass `err_full = 0.005` while being
+    12.7 % wrong in g and 10 % wrong in the peak band, because w = sinθ discounts
+    θ→0. **(C) band scan:** band-limiting the widest dump to lmax = 10…90 shows the
+    tabulation count saturating (~7.6k nodes, grid-limited) while n_SH ~ lmax²/2, so
+    the count ratio falls 87 → 1.8 and crosses 1 near lmax ≈ 125, extrapolating to
+    0.88/0.44 at lmax=129 (measured: 0.89/0.44) and 0.46/0.23 at 179; byte ratio
+    (float32 vs complex64) reaches 0.9 at lmax=90.
+    Upper bound: ~1–2× count / ~2–4× bytes on ntrunc ≈ 130–180 cells,
+    4–90× *worse* on the bulk — and it would trade away the Wigner-rotation algebra.
+    Conclusion: **R1 (fix the consumer grid, zero storage cost, 6–50× better peak) is
+    the only lever worth pulling; R2 withdrawn; R3 stays NO-GO.** Report §9.7,
+    manual §1.9.9.
 - **9D gates:** round-trip |F+g−f| ≤ solver-noise plateau, ext identical to
   solver noise, end-to-end twins at Phase-8 parity, size-reduction report,
   full existing gate suite re-run.

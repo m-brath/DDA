@@ -1786,6 +1786,325 @@ cells read 3 and 56. **Use full-eps for hybrid decisions.**
 
 ---
 
+## 9.6 9C-0a: compact parametric peak model at Mueller level — Q1 FAIL, Q2 PASS (2026-11-13)
+
+### Why this question is the one that decides 9C
+
+Phase 9A validated the split at **amplitude** level, per orientation:
+`f = cF + g`, with `F` the analytic eikonal screen field and `g` the residual
+amplitude. It also measured the payoff there: at x=5 face-on the residual
+needs `ntrunc` 6 against 25 for the full field (plan §9.3/§9.4).
+
+The SSDB product does **not** store per-orientation amplitudes. It stores the
+**orientation-averaged phase matrix** (α/γ averaging in
+`rawdata2average`, then the Wigner reframing in `mueller2phase_reexpand`).
+Both steps are linear *on the Mueller matrix* but the split `f = F + g` is
+**quadratic** per orientation:
+
+```
+M[f] = M[F] + 2Re(F ⊗ g*) + M[g]          (Eq. 1.9.9)
+```
+
+so `avg_orient M[f]` cannot be assembled from `avg_orient M[F]` plus a stored
+`avg_orient M[g]`. A per-orientation amplitude descriptor is therefore
+un-shippable in the SSDB product, and the only candidate route is a model
+defined on the **already averaged** field:
+
+```
+M_avg = M_param(descriptor) + M_res,   ntrunc(M_res) << ntrunc(M_avg)
+```
+
+with `M_param` a compact (2–3 number) analytic forward-peak profile. 9C-0a
+tests whether that route exists at all, and it needs no ADDA solve: it runs on
+the Phase-9A angular dumps (`analysis/phase9_grids_*.npz`, full production
+181×361 grid, cells x=2 face / x=5 face / x=5 edge).
+
+Gates (both under the production expansion rule
+`spha.expand_mueller_2_spharmonics`, `eps_sphexp = 0.005`, components
+M11/M12/M34, and the **full-eps** criterion — `eps` rescaled to the full-field
+M11 norm, never own-eps):
+
+* **Q1** – does the compact fit keep the eikonal gain?
+  `ntrunc(M_res,param) ≤ 1.2 · ntrunc(M[g])`.
+* **Q2** – is the peak polarization-neutral (scalar diffraction), i.e. is one
+  scalar profile enough?
+  `‖M_data − M_scalar(M11)‖ / ‖M_data‖ ≤ 0.05` over the θ<30° cone.
+
+### Results (`analysis/phase9c_table.txt`, `phase9c_results.json`)
+
+```
+cell                           x ntr_full  eik_res |   airy a_damp lorent airy_nw  eik2d  eik1d   sweep | scal_res
+HongPlate_Id9_x2_face        2.0       10        3 |     30     30     31      10     31     31       9 | 2.76e-02
+HongPlate_Id9_x5_edge        5.0      129      113 |    129    129    129     129    129    129     129 | 5.21e-01  [9A-invalid]
+HongPlate_Id9_x5_face        5.0       25        6 |     24     23     29      25     23     23      23 | 5.48e-03
+```
+
+* `sweep` = best over support-window edges 35…180° and all four families —
+  i.e. the model family's **fairest possible shot** (10 descriptor variants ×
+  8 window widths per cell).
+* `eik2d`/`eik1d` = 2-D information bound: the eikonal model's *own* M11 shape
+  (the exact screen interference pattern) with **one** fitted real amplitude,
+  full 2-D and azimuthally averaged.
+* `[9A-invalid]` = `|g|/|f| = 1.73 > 1` and `C_ext,model < 0`; Phase 9A already
+  rejects the model there, so that cell is outside the verdicts (it is listed
+  for completeness, not as a Q1/Q2 failure).
+
+**Q1: FAIL.** Best achievable ratio `ntrunc(model residual)/ntrunc(eikonal
+amplitude residual)` = **3.83** at x=5 face (23 vs 6) and 3.0 at x=2 face
+(9 vs 3). Against the *full* field the compact model is worth essentially
+nothing: 23 vs 25 at x=5 face, 9 vs 10 at x=2 face. The 2-D information bound
+(23 at x=5 face) proves the loss is **not** the descriptor — even the exact 2-D
+model shape, given for free, lands at 23.
+
+**Q2: PASS (on model-valid cells).** Cone-relative scalar residual
+5.48e-3 (x=5 face) and 2.76e-2 (x=2 face); the eikonal model's own scalar
+residual is 6.1e-3 / 3.6e-2, so the measurement floor is the model, not the
+data. Off-diagonal peak content is small: at x=5 face
+`max|M12|/max M11 = 6.9e-3`, `max|M34|/maxM11 = 2.5e-3`, and
+`M33 = M44 = M11` as a scalar pattern requires. Physically: the forward
+diffraction peak of an ARO particle is polarization-neutral to ≲3 %, so **one
+scalar profile + the incident Stokes vector would suffice** if the bandwidth
+question had gone the other way. (The x=5 edge cell at 0.52 is the known
+model-invalid grazing case, excluded by the 9A gate.)
+
+### Root cause: the gain lives in `M[g]`, not in the stored difference
+
+Measured decomposition of the residual a Mueller-level model must actually
+store, `M[f] − M[F]`, versus its two parts:
+
+| cell | full | `M[f]−M[F]` | cross term `2Re(F⊗g*)` | `M[g]` |
+|---|---|---|---|---|
+| x=2 face | 10 | 8 | 8 | **3** |
+| x=5 face | 25 | 19 | 18 | **6** |
+| x=5 edge | 129 | 129 | 62 | 113 |
+
+(cone L2 fraction of the full field, x=5 face: `M[f]−M[F]` 5.05e-2, cross
+3.89e-2, `M[g]` 1.17e-2.)
+
+The cheap object is `M[g]` — second order in `g`, `ntrunc` 6. But the
+difference a consumer would have to store is first order in `g` (the cross
+term), and the cross term carries `F`'s bandwidth because `F` is the sharp
+thing being removed: `ntrunc(cross) = 18 ≈ ntrunc(full) = 25`. This is a
+structural statement, not a fitting failure:
+
+> **any** model whose Mueller pattern is used to cancel the forward peak must
+> leave behind the interference of the peak with the smooth residual, and that
+> interference is as broadband as the peak itself. The 4.2× gain only exists
+> because Phase 9A stores `g` **before** the square.
+
+### Secondary finding: the support window is broadband at small x
+
+A forward-cone model needs a support window (the radial families are written
+in `sinθ`, which is blind to the backscatter pole — without a window the model
+injects the full forward amplitude at θ=180: `M11(180) = 3258` vs ADDA 1461 at
+x=5 face). But the window's own edge is a step of order `M11(30°)/M11(0)`, and
+at x=2 that step is ~22 % of the peak while the whole field only needs
+`ntrunc` 10: the window alone pushes the residual to 30. The sweep records this
+explicitly (x=2 face: 9 at edge 120° … 30 at edge 40°). Small x is doubly
+hopeless: the peak is broad, so it is cheap to represent with SH in the first
+place.
+
+### Verdict and consequences
+
+* **9C Option 2 (hybrid SSDB product with a Mueller-level analytic peak):
+  NO-GO.** Not "expensive" — structurally impossible to win: at best a 8 %
+  `ntrunc` reduction at x=5 face (23 vs 25 → ~16 % coefficient count) and
+  ~10 % at x=2, against a format change, a database version bump, a consumer
+  implementation in ARTS/RTTOV and a new descriptor/provenance surface. The
+  amplitude-level gain (4.2×) is not transferable.
+* Independent second blocker, unchanged: the SSDB consumer
+  (`arts-sspdb-interface/DataInterfaces/Python/assp.py`) synthesizes the SH
+  onto only `len(za_inc)` = 19 polar points and `rttov.assp2g` trapz-integrates
+  on those 19 points. A peak that is analytic in the descriptor but sampled on
+  19 points buys no angular fidelity.
+* **Q2 is not wasted**: it is a positive, reusable statement — the ARO forward
+  peak is scalar-diffraction like to ≲3 %, so *inside* the pipeline a single
+  scalar amplitude profile (not a 4-element amplitude tensor) is a legitimate
+  descriptor. That is a simplification for 9B (internal route), where the
+  cross term is never formed because the residual is stored pre-square.
+* **9C Option 1 (reconstruct before export, format untouched) remains
+  available** and is unaffected by this result: it is an internal-only win,
+  and it is exactly what 9B would do.
+
+### Files, gates, caveats
+
+* `analysis/phase9c_paramfit.py` — Q1/Q2 scan; imports the Phase-9A ports
+  verbatim (`mueller_from_s`, the expansion rule, and the `m11_int` /
+  `max_ntrunc_pipeline` helpers), so numbers are comparable with
+  `phase9_results.json`. No ADDA solve.
+* Outputs: `analysis/phase9c_results.json`, `analysis/phase9c_table.txt`,
+  `analysis/phase9c_paramfit.png` (ADDA M11 vs the fitted families; the curves
+  are the *unwindowed* profile — the shippable model is support-limited).
+* Self-checks (`Q0`): M11 port reproduces the dump to 3.1e-7;
+  `ntrunc(full)` and `ntrunc(eikonal residual, full-eps)` reproduce Phase 9A
+  **exactly** (Δ = 0) at 10/25/129 and 3/6/113.
+* Scope limits: three of the fifteen Phase-9A cells have angular dumps (the
+  dump script was written for the S2 question), one frequency (887 GHz),
+  T=230 K. The structural cross-term argument does not depend on the cell set
+  — it is the same algebra at every x — but a large-x (x=10) dump would make
+  the storage claim quantitative at the x where production cost actually
+  lives. Not required for the NO-GO.
+
+---
+
+## 9.7 9C-0b: free format, free angular grid — tabulation does not beat SH; the 19-point reader grid does the damage (2026-11-14)
+
+### Question
+
+9C-0a closed *compressing* the peak into SH coefficients. It did not test the two
+things a free SSDB format leaves open:
+
+* **A — the evaluation grid.** The ARO reader synthesises the stored SH on exactly
+  `len(za_inc) = 19` polar points (10° spacing) and `assp2g` trapz-integrates the
+  asymmetry parameter on that same grid. What does that cost relative to what is
+  actually stored?
+* **B — the representation.** The format already carries tabulated phase matrices on
+  per-entry `za_scat`/`aa_scat` grids with no uniformity requirement (that is how the
+  TRO branch works, `assp.py:327-331`, `352`). A node grid costs O(nodes), an SH
+  expansion O(ntrunc²) with ntrunc ∝ x. Is there a crossover at **equal accuracy**?
+
+Script: `analysis/phase9c_gridrep.py` (no ADDA solves), on the same three Phase-9A
+angular dumps (181×361, x=2 face / x=5 face / x=5 edge). All errors use the production
+full-eps normalisation except the explicitly named `err_peak` (see below).
+
+### Fact check that frames the answer
+
+`sph.create_regular_representation(phamat_sph, lmax, grid_size_theta=nza,
+gridtype='regular')` is called with `nza = len(za_inc)` (`assp.py:446`), and `sph.py`
+first synthesises on `max(2·ntrunc+2, grid_size_theta)` and then **interpolates down to
+`nza`** (`sph.py:255-300`). So today's ARO consumer does not see the stored field — it
+sees a 19-point resampling of it. The in-code comment says the constraint
+(`za_inc == za_sca`, ARTS convention) "could be replaced by two (independent) input
+parameters" — a reader change, not a database change.
+
+### A — what the 19-point grid costs
+
+| cell | g truth | quad-only (19) | trunc-only (ntrunc) | trunc+19 | consumer `err_full` | consumer `err_peak` |
+|---|---|---|---|---|---|---|
+| x=2 face | 0.03848 | 0.03824 (−0.6 %) | 0.03848 (0.0 %) | 0.03825 (−0.6 %) | 0.0319 | 0.0260 |
+| x=5 edge | 0.88195 | 0.87241 (−1.1 %) | 0.88196 (0.0 %) | 0.87243 (−1.1 %) | 0.1022 | 0.0805 |
+| x=5 face | 0.36511 | 0.35942 (−1.6 %) | 0.36511 (0.0 %) | 0.35916 (−1.6 %) | 0.2525 | 0.1479 |
+
+* `trunc-only` is exactly the truth: an SH band-limit preserves every moment
+  ℓ ≤ ntrunc, so g is **not** a truncation casualty (residual 1.4e-5 = the numerical
+  floor of the Gauss–Legendre projection). The whole g error is quadrature.
+* `g` itself suffers only 0.6–1.6 % — pure quadrature loss (the SH low-pass moves it
+  by < 0.02 %), which is why this defect has gone unnoticed next to the 25 % shape error.
+* The **shape** is what breaks: the consumer's phase matrix carries
+  `err_full` 0.03–0.25 and `err_peak` 0.03–0.15, i.e. **6–50× the production
+  tolerance of 0.005**, purely from resampling. 10° spacing against a peak whose
+  half-width is ~18° at x=5 (and ~9° at x=10) cannot do better; the loss grows with x.
+* Fixing the consumer grid to ≥ 2·ntrunc+2 (or decoupling `za_sca` from `za_inc`)
+  recovers essentially all of it at **zero storage cost**.
+
+### B — tabulation vs SH at equal accuracy
+
+Three criteria are enforced simultaneously: `err_full ≤ 0.005` (production),
+`err_peak ≤ 0.005` (unweighted RMS over θ ≤ 40°, relative to the band norm — the
+forward lobe), and `|Δg|/g ≤ 1e-3`. Node sets are grown greedily on the native grid,
+2-D in (θ, φ), with the driver spending nodes on whichever criterion is worst.
+Interpolation is bilinear (the consumer uses Pchip/linear).
+
+| cell | ntrunc | n_SH | SH: err_full / err_peak / \|Δg\|/g | L2-only tab (ratio) | g-only tab (ratio) | **equal-accuracy tab** (ratio) |
+|---|---|---|---|---|---|---|
+| x=2 face | 10 | 66 | 0.0014 / 0.0013 / 1.7e-5 | 11×1 = 11 (0.17) | 33 θ (0.50) | 116×8 = 928 (**14.1×**) |
+| x=5 edge | 129 | 8515 | 0.0009 / 0.0010 / 1.6e-5 | 32×16 = 512 (0.06) | 23 θ (0.003) | 92×82 = 7544 (**0.89×**) |
+| x=5 face | 25 | 351 | 0.0053 / 0.0040 / 1.7e-5 | 11×1 = 11 (0.03) | 27 θ (0.08) | 96×16 = 1536 (**4.4×**) |
+
+Three results, in order of importance:
+
+1. **No order-of-magnitude win anywhere.** At equal accuracy the SH is 14× / 4.4×
+   smaller on x=2 face / x=5 face and 1.1× *larger* on x=5 edge (ntrunc = 129). The
+   counts look like a large-ntrunc effect, so the widest-bandwidth dump was
+   band-limited to lmax = 10…90 and both budgets measured on the *same* field (part C;
+   the native grid supports l ≤ 90):
+
+   | lmax | n_SH | tabulation (θ×φ) | count ratio | byte ratio |
+   |---|---|---|---|---|
+   | 10 | 66 | 131 × 44 = 5764 | 87.3 | 43.7 |
+   | 20 | 231 | 113 × 66 = 7458 | 32.3 | 16.1 |
+   | 40 | 861 | 103 × 74 = 7622 | 8.9 | 4.4 |
+   | 60 | 1891 | 100 × 76 = 7600 | 4.0 | 2.0 |
+   | 90 | 4186 | 97 × 78 = 7566 | 1.8 | 0.90 |
+
+   The node count **saturates** (the θ spacing pins at the 1° source grid, where
+   `err_peak` bottoms out at 0.005), while n_SH grows as lmax²/2 — so the ratio falls
+   as lmax⁻² and crosses 1 near lmax ≈ 125. Two checks on that law: it extrapolates to
+   0.88 (count) / 0.44 (bytes) at lmax = 129, which is exactly the measured x=5-edge
+   cell (0.89 / 0.44), and it gives 0.46 / 0.23 at lmax = 179. **Upper bound, therefore:
+   a tabulated ARO product would save ~1.1–2× in count / ~2–4× in bytes across
+   ntrunc ≈ 130–180 (the 179-class specular cones), and lose 4–90× in count
+   (2–44× in bytes) on the bulk (ntrunc 10–60).** It is an upper bound because the
+   saturation is not physical: a sub-degree source grid (or a higher-order interpolant)
+   would *add* nodes to hold `err_peak`, and no sampling scheme can beat the lmax²/2
+   information content by more than a constant. And the win would be paid for with the
+   Wigner-rotation algebra the whole ARO pipeline (and the RT phase-matrix products) is
+   built on — the reason the spectral representation exists in the first place (§1.6).
+2. **The "3–30× smaller" appearance was an accuracy artefact.** A tabulation sized by
+   the production norm alone (11 nodes at x=5 face) passes `err_full = 0.005` while
+   getting g wrong by **12.7 %** and the peak band by **10 %**. Reason: the norm
+   carries w = sinθ, which vanishes at θ→0 — the forward lobe is discounted by
+   construction. The full-eps criterion is a safe *SH* sizing rule (the SH error is
+   genuinely dominated by the peak's ℓ-tail, and it lands at err_peak = 0.004–0.005 on
+   its own) but an unsafe *node* sizing rule. Any future node-based product needs
+   `err_peak` and a moment check added to the acceptance test.
+3. **Moment-only (g) accuracy is cheap** — 23–33 θ nodes, 2–12× below the SH count —
+   but at `err_full` 2–9 %, i.e. a real loss in the phase-function shape. Whether that
+   is acceptable is an RT question (delta-scaling absorbs part of it), not a format
+   question.
+
+### Consequence for 9C
+
+The premise that motivated the format discussion — "the SSDB cannot represent the
+forward peak, so change the format" — is **refuted**: the format already stores it
+(the SH tail is there, up to ntrunc 25/129 at production tolerance) and the damage is
+done at read time by the 19-point resampling. So:
+
+* **R1 (recommended, no format change, no storage change):** fix the consumer grid —
+  independent `za_sca`/`aa_sca` in the ARO reader, synthesis at ≥ 2·ntrunc+2. Gains
+  factor 6–50 in peak accuracy; needs ARTS/`assp.py` (and `rttov.assp2g`) work only.
+* **R2 (tabulate instead of SH): withdrawn as a storage strategy.** At equal accuracy
+  it costs 4–90× more numbers on the bulk of the size grid; its best case is ~1–2×
+  count / ~2–4× bytes on the extreme-bandwidth cells, at the price of the spectral
+  algebra. It only ever looked cheaper against a metric blind to the peak.
+* **R3 (analytic peak + residual): stays NO-GO** (§9.6).
+* Storage reduction remains what Phase 8 already does: truncate at the *consumer's*
+  band limit (`export_sph_margin`), which is free of any accuracy question for a
+  consumer that expands.
+
+### Caveats
+
+* Three **single-orientation** cells (the Phase-9A dumps), one frequency (887 GHz),
+  T = 230 K. The ARO product field is an α/γ average over hundreds of orientations,
+  which is smoother; both budgets shrink, so the *ratio* is the transferable quantity,
+  not the absolute node counts. A production-scale check needs the vertex store (e.g.
+  `phase6_hp_sym`), not new solves.
+* `PEAK_BAND = 40°` is generous at x=2 and correct-order at x=5; at x=10 the lobe is
+  narrower and `err_peak` would be even more dominant, so the x=5 numbers are a lower
+  bound on the interface loss.
+* **The original "part C" (an x=10 angular dump, 1 ADDA solve at ~204k dipoles) is no
+  longer needed.** It was meant to test the expected large-$x$ tabulation crossover;
+  the band-limit scan replaced it with existing data at 1/90 the dipole count and the
+  answer is a bounded 1–2× — no crossover to find. The dump would only be worth
+  running if the 179-class behaviour itself needs confirming beyond the lmax² law,
+  whose extrapolation already reproduces the measured ntrunc = 129 cell to 1 %.
+* Linear interpolation is a proxy for the consumer's spline; monotonicity of the greedy
+  moment error is not guaranteed (Δg spikes upward at intermediate node counts), which
+  is another argument against a node representation as the primary product. The
+  node counts are also *grid-limited* (1° native grid): a higher-order interpolant or a
+  sub-degree grid would lower `err_peak` at fixed nodes, so the tabulation columns are
+  optimistic — which is why part C is quoted as an upper bound.
+
+### Files
+
+* `analysis/phase9c_gridrep.py` — parts A, B and C (`--bandscan`); gates A0–A3, B0–B2,
+  C1 all PASS.
+* `analysis/phase9c_gridrep.json`, `analysis/phase9c_gridrep_table.txt`,
+  `analysis/phase9c_gridrep.png` (4 panels: peak vs the 19 nodes, equal-accuracy
+  tabulation, moment error, band-limit scan).
+
+---
+
 # 10. Repo slimming — `adda_shape_files/` purged from git history ✅ (2026-11-10)
 
 ## 10.1 Why

@@ -1,0 +1,17 @@
+Phase 9C-0a — compact parametric peak model (Q1/Q2)
+cell                           x ntr_full  eik_res |   airy a_damp lorent airy_nw  eik2d  eik1d   sweep | scal_res
+------------------------------------------------------------------------------------------------------------------------
+HongPlate_Id9_x2_face        2.0       10        3 |     30     30     31      10     31     31       9 | 2.76e-02
+HongPlate_Id9_x5_edge        5.0      129      113 |    129    129    129     129    129    129     129 | 5.21e-01  [9A-invalid]
+HongPlate_Id9_x5_face        5.0       25        6 |     24     23     29      25     23     23      23 | 5.48e-03
+
+nparam: airy 2, airy_damped 3, gauss 2, lorentz 3
+eik2d  = A * M11_eikonal (2-D screen shape, 1 real parameter)
+eik1d  = A * phi-average of M11_eikonal (axisymmetric control)
+sweep  = best over support-window edges 35..180 deg, all families
+airy_nw = airy WITHOUT the forward-cone support window; it puts
+          the full forward amplitude on the theta=180 pole
+          (sin 180 = 0) -> artifact reference, not a candidate
+ntrunc = full-eps residual rule, production eps_sphexp=0.005
+[9A-invalid] = |g|/|f|>1 or Cext_model<0: 9A gate rejects the
+          model there, so this cell is outside the Q1/Q2 verdicts
