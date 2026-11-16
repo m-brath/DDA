@@ -193,6 +193,21 @@ reference patterns only.**
    wrong in g).
    ⇒ R1 (fix the ARTS-side grid, zero storage) is the only lever worth pulling;
    R2 withdrawn, R3 NO-GO. Report §9.7, manual §1.9.9.
+   **Phase 9D done (2026-11-15): the operational path is re-validated end-to-end and
+   green — 192/192 checks.** `analysis/phase9d_revalidate.py` drives four layers
+   (`--only {baseline,configs,export}`, `--config`, `--store`, `--reuse`) and writes
+   `analysis/phase9d_revalidate.json` + `_status.txt` as the committed evidence
+   (logs in gitignored `analysis/phase9d_logs/`). Results: 6 golden cases bit-identical
+   under production 1.4.0 + Mie rc=0; four ARO habits solved fresh
+   (HongPlate_Id9 177 solves/465 fills 463 s, HongColumn_Id7 337/305 580 s,
+   IconSnow_Id28 642/0 607 s, LiuSectorSnowflake_Id3 162/0 195 s) with Cext
+   1.03–1.14× the **volume-equivalent Mie sphere** and fill fractions matching
+   $1-2^{-k}$; TRO `-orient avg` Qext 1.675e-3 ≥ Qabs 1.638e-3 (Mie ratio 1.12) with a
+   181-row mueller; SSDB export 38 files, `beta_0.9.1`, `software_version` 1.4.0,
+   finite `phaMat`/`backMat`. No new physics, no pipeline change; the by-products are
+   4 new manual gotchas (#35 µm²-vs-m² `ext_mat_horiz_avg`, #36 no solver provenance in
+   the vertex cache, #37 TRO radius-under-`deq` label and the missing TRO exporter) and a
+   submission checklist in report §9.8. Report §9.8, manual §0.3/§3.6/§4.2.
 - **Project manual added** (`docs/DDA-manual.md`, 2026-11-06): the maintainer-facing
   single reference — physics theory, pipeline architecture/call graphs, config contract
   walkthrough, local/HPC runbooks, validation gates, gotcha catalogue. Read it alongside

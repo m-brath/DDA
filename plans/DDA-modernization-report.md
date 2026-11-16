@@ -2105,6 +2105,219 @@ done at read time by the 19-point resampling. So:
 
 ---
 
+## 9.8 9D: end-to-end operational re-validation of the production stack (2026-11-15)
+
+9C closed the last product-*design* question (§9.7: the format stays as it is, what remains
+is consumer-side). What stands between this tree and 2700 CPU-h of backlog (report §5.4,
+`analysis/phase5_backlog_inventory.txt`) is therefore not physics but **evidence**: the
+smoke runs that last certified the stack are Phase-5 vintage (2026-11-06), predate the
+Mueller-NetCDF store (Phase 7) and the Phase-6 backscatter product, and were never repeated
+under the **production binary**. 9D re-drives the whole operational path on the current
+tree and records the outcome as a machine-readable sheet, so a submission can cite a run
+instead of a memory.
+
+Deliberate non-goals: no new physics, no new solver gates, no pipeline change, no HPC
+submission, no new shape data. 9D only *drives* the existing production scripts and
+verifies their artifacts with the pipeline's own readers.
+
+### The harness
+
+`analysis/phase9d_revalidate.py`, four layers, each selectable
+(`--only {baseline,configs,export}`, `--config <habit>`, `--reuse` = verify an existing
+store instead of re-solving). Evidence:
+
+| file | content |
+|---|---|
+| `analysis/phase9d_revalidate.json` | machine-readable: every check, its `ok`, its measured detail |
+| `analysis/phase9d_revalidate_status.txt` | the same, flat, for reading/quoting |
+| `analysis/phase9d_logs/*.log` | full control-script stdout of every run (gitignored) |
+
+| layer | what it proves | mechanism |
+|---|---|---|
+| 1 baseline | binary + positional parse unchanged vs the frozen golden | `baselines/make_baseline.py` into a scratch dir, per-case worst relative deviation against `baselines/adda_1.4.0/` (1e-10 tight, 5e-3 for x=5), then `baselines/check_baselines.py` (Mie) |
+| 2 ARO | four habits run end-to-end and produce a *physically scaled* store | `adda_sub_control_spharmonics.py`, then the pipeline's own readers: overview mat (units/shape/NaN), `*_mueller_data.nc` (vertex count, `sph_l`/`sph_m`, `l ≤ max_ntrunc`), log-based solve/fill accounting, Cext vs **volume-equivalent Mie sphere**, backscatter non-negative |
+| 3 TRO | `-orient avg` stack still runs and writes physical cross sections | `adda_sub_control_randomorient.py` + zip inspection (`Qext/Qabs` ordering, `Qsca = Qext − Qabs`, Mie ratio, mueller row count) |
+| 4 export | the SSDB product, incl. `backMat_*`, is written and self-consistent | `adda_process_aro_particles.py` (`SSDB_HABIT`, `SSDB_EXPORT_NETCDF=1`) + NetCDF verification (version, provenance, units, finiteness, the *fresh* cell's `backMat`, legacy-NaN census) |
+
+Job selection is *replicated* from `adda_main_control.py` (size-parameter cap, then the
+`f < fmin` resolution rule) rather than reimplemented: `enumerate_jobs` must return the same
+(f,D) pairs, and `pick_job` then takes the cheapest admissible cell (smallest habit size x
+highest admissible frequency). That deliberately lands on the **production resolution
+class** — all four habits select the `fmin = 887` GHz file — at 128–1177 dipoles, i.e. real
+solve work rather than a stub.
+
+### Results
+
+**Verdict: PASS — 192/192 checks** on the current tree
+(`analysis/phase9d_revalidate.json`, authoritative pass 2026-11-16 09:21, recorded with
+its own provenance block: `git_rev`, dirty-relevant paths, Python/numpy, ADDA binary and
+version). Every layer ran against the production binary **ADDA 1.4.0**; the four ARO
+stores and the TRO zip were produced by fresh solves during the first pass, then
+re-verified by the authoritative `--only all --store HongPlate_Id9 --reuse` run quoted
+below (no solves, 8.4 s). The provenance block deliberately names the tree the run
+was *executed against* and flags any relevant file that was uncommitted at that moment
+(the evidence outputs themselves are excluded — a run rewrites them, so counting them
+would make every sheet claim "dirty"); here it names `b8dd40f` with an uncommitted
+`phase9d_revalidate.py`, i.e. the harness revision that this commit then froze.
+
+| layer | habit / case | T / f / D | x | dipoles | solves / fills | wall | physical anchor | verdict |
+|---|---|---|---|---|---|---|---|---|
+| 1 baseline | 6 golden cases (sphere, 3 ellipsoids, 2 HongPlate) | 183–337 GHz | 0.1–5 | 1 015–12 312 | — | 2.6 s | worst rel dev vs `baselines/adda_1.4.0/` = **0.0** (bit-identical, incl. x=5) | PASS |
+| 1 baseline | Mie analytic check (`check_baselines.py`) | 300 GHz | 0.31 | — | — | 1.2 s | rc=0 | PASS |
+| 2 ARO | `HongPlate_Id9` | 190 K / 886 GHz / 10 µm | 0.09 | 1 015 | **177 / 465** (XY+XZ, fill 0.724) | 463 s | Cext 1.227–1.494e-13 m², /Mie = 1.133 | PASS (38/38) |
+| 2 ARO | `HongColumn_Id7` | 230 K / 886 GHz / 20 µm | 0.19 | 1 035 | **337 / 305** (YZ, fill 0.475) | 580 s | Cext 1.596–1.819e-12 m², /Mie = 1.137 | PASS (38/38) |
+| 2 ARO | `IconSnow_Id28` | 230 K / 886 GHz / 93.8 µm | 0.87 | 128 | **642 / 0** (no symmetry) | 607 s | Cext 1.506–2.944e-09 m², /Mie = 1.068 (Mie Qext 0.3239) | PASS (36/36) |
+| 2 ARO | `LiuSectorSnowflake_Id3` | 230 K / 886 GHz / 20 µm | 0.19 | 1 177 | **162 / 0** (no symmetry) | 195 s | Cext 1.518–1.522e-12 m², /Mie = 1.025 | PASS (36/36) |
+| 3 TRO | `HongPlate_Id9_TRO` (R = 5 µm ⇒ D_veq 10 µm) | 190 K / 886 GHz | 0.093 | 1 015 | Romberg `-orient avg` | 5 s | Qext 1.675e-03, Qabs 1.638e-03 ⇒ Qsca 3.715e-05, /Mie = 1.119; mueller 181 rows | PASS (11/11) |
+| 4 export | `HongPlate_Id9` → SSDB | 886 GHz / 190 K | — | — | — | 600 s | 38 files, `version` beta_0.9.1, `software_version` 1.4.0, Cext 1.228–1.494e-13 m² (m²), phaMat (16,1,19,861) finite, backMat max 3.967e-16 m²/sr, **0 legacy NaN files** | PASS (22/22) |
+
+Reading the table:
+
+* **The Mie ratio column is the physics gate that matters.** 1.03–1.14 for four habits of
+  three different shape classes over x = 0.09…0.87 — the volume-equivalent sphere, i.e. it
+  is verifying *scale, dielectric function and far-field normalisation*, not the habit.
+  The habit deviation from a sphere is exactly the signal a single-scattering product is
+  supposed to carry.
+* **The solve ratios are the symmetry gate.** 0.276 (two mirrors), 0.525 (one mirror),
+  1.0, 1.0 — matching `1 − 2⁻ᵏ` within 0.03 (the excess over exactly ¼/½ is the vertices
+  that lie *on* a mirror plane and cannot be filled). A ratio of 1.0 where symmetry is
+  flagged would mean the fill-in silently stopped working.
+* **Wall times are single-core, local, unoptimised** (macOS arm64, one `adda` process at a
+  time). They bound the per-job cost for the HPC plan, not a throughput figure.
+* The 228 GHz cells in the HongColumn/Icon/Liu stores are Phase-5 residue and are what
+  produced the 19 NaN-`backMat` files in the Liu export (F4); the HongPlate store is
+  clean, which is why the export gate is quoted on it.
+
+
+### Findings (operational, not physics)
+
+**F1 — the per-vertex temp cache carries no solver provenance.** `acf.write_variables`
+stores `mueller_sph`, `sph_l`/`sph_m`, `relerror`, `ext_mat`, `back_mat`, `back_mat_ring`,
+`max_len_coeffs`, `max_ntrunc` — no ADDA version, no binary path, no scattering-grid
+parameters, no `eps`. `acf.read_data_from_netcdf` accepts such a file unconditionally; the
+*only* forced re-run is a missing `back_matrix` (a pre-Phase-6 store). So a resumed
+`<shape>_temp_data_vertex_*.nc` set silently mixes vintages when the binary, the scat grid
+or the tolerance changes, and `_overview_data.mat` then records only the config in force
+during the *last* invocation. Operationally: clear the run directory (or at least
+`<shape>_temp_data_*`) on any such change; the harness deletes the store before every fresh
+solve for exactly this reason. Manual gotcha #36.
+*Guard candidate:* ADDA has no `-version` flag, but the run log opens with
+`Generated by ADDA v.1.4.0` and `acf.adda_call` already knows the log directory
+(`path_name+'/temp'`), so a one-file parse per solve could store the real version in the
+group attrs and refuse a mismatch.
+
+**F2 — `ext_mat_horiz_avg` changes units between two files under the same key.** The
+sub-control's `<shape>_overview_data.mat` keeps **µm²** (`acf.extinction_matrix` uses λ in
+µm); the export step (`aoa.rawdata2average`) applies `*1e-12` and writes **m²** to a
+different file (`<shape>_horiz_avg_phasematrix.mat`) and to the SSDB `extMat_data`
+(`units = "m^2"`). The same asymmetry applies to `back_mat_horiz_avg` (raw k-normalized →
+m²/sr via λ²/(4π)²). A verification that reads the overview mat and compares with
+π(D/2)² in m² is off by 1e12 while every array is perfectly finite — this cost the first
+9D iteration a false alarm. Manual gotcha #35.
+
+**F3 — the cluster branch's ADDA provenance is a lie until it is fixed.** All four ARO
+production configs set `adda_version='1.2'` on the `thunder` branch, where
+`adda_binary='adda_mpi'` is a *bare PATH lookup* — nothing binds the string to the
+executable that actually runs. The value is written verbatim into `_overview_data.mat` and
+into the SSDB `CalculationData.software_version`, so a submission that works with a 1.4
+build still *claims* 1.2. Fix at submission time (`ADDA_BINARY`/`ADDA_VERSION`) and verify
+against the log header (F1's guard would close this permanently). Manual §3.6.
+
+**F4 — a mixed-vintage store exports a heterogeneous SSDB tree.** A store that predates
+Phase 6 exports `backMat_*` as all fill values (NaN) *by design*. In the Liu export this is
+19 of 38 files: the Phase-5 smoke cell (228 GHz) has no backscatter matrix, the fresh
+886 GHz cell does. The exporter neither skips nor warns, so "the export ran" is not the
+same as "the product is complete" — the export gate must assert `backMat` finite on the
+files it ships, and old stores must be re-run (not re-exported) before the database is
+published.
+
+**F5 — the TRO store label is the equivalent RADIUS under a `deq` name.** In
+`adda_sub_control_randomorient.py` the store folder is built from
+`strings = {'DEQ': req, ...}` where `req = liste[1,idx]*1e6` is the volume-equivalent
+**radius** — the ADDA call correctly passes `-eq_rad req`, so the physics is right, but the
+folder name says `deq00005um` for a 10 µm particle. The ARO path (`adda_main_control.py`)
+labels the **diameter**. Any inventory, cleanup glob or cross-comparison that parses these
+names is off by a factor 2 (`HongPlate_Id9_TOR_deq00005um_freq886.0GHz_T0190K.zip` is the
+D_veq = 10 µm cell). The SSDB export is unaffected — it takes D from the `.meta.mat`, not
+from the folder — but there is **no TRO export script** at all: TRO results currently stop
+as a `<storage_path>.zip` (mueller + CrossSec + both logs), so TRO will need its own export
+path before it can enter the database. Manual gotcha #37.
+
+### What the harness got wrong first
+
+Ten failures over two passes, **all of them verifier bugs, none a pipeline defect** —
+worth listing because each is a trap for the next person writing a check:
+
+1. `limit_sph` (config) is the **maximum icosphere refinement level**, not an SH band
+   limit; the physical bound is the scat grid's Nyquist (181 θ / 361 φ ⇒ ntrunc ≤ 180) and
+   the run's own `max_ntrunc`.
+2. The `*_mueller_data.nc` store contains **every** vertex, including mirror-filled ones —
+   the ADDA solve count is only visible in the run log (`Running adda` vs `mirror-filled`).
+   HongPlate_Id9: 642 vertices, 177 solves, 465 fills (27.6 % solve fraction, XY+XZ);
+   HongColumn_Id7 (YZ) must land near 50 %.
+3. `extMat_data` holds the **three independent** elements of `extMat_index`
+   ((0,0) = Cext, plus (0,1) and (2,3)) — only the first is a positive cross section; the
+   other two are signed off-diagonals.
+4. The database version attribute is `version` (value `beta_0.9.1` since Phase 6), not
+   `database_version` / `beta_0.9`.
+5. The SSDB filename temperature tag is **not** zero-padded (`T230K`) while the store
+   directory is (`T0230K`).
+6. `sio.loadmat(...)['output_data']` is a 1×1 struct needing one unwrap (`d[k][0, 0]`).
+7. **"fills > solves" is not a valid symmetry test.** Solves + fills equals the *final*-level
+   vertex count (858 for HongPlate, not the sum over levels) because refinement keeps the
+   coarse vertices, so the temp cache turns the earlier levels into hits. And the two habits
+   straddle 50 %: HongPlate fills 72.4 % (2 mirrors), HongColumn fills 47.5 % (1 mirror) —
+   a "more fills than solves" assertion passes one and fails the other. The correct
+   expectation is `1 − 2⁻ᵏ`.
+8. **`-orient avg` writes no `Qsca`.** The TRO `CrossSec` file carries only
+   `Cext/Qext/Cabs/Qabs` (verified on 1.4.0); `Qsca` must be derived as `Qext − Qabs`.
+   Hunting for the missing key reports `Qsca=nan` and looks like a broken Romberg driver.
+9. **The TRO cell picker must select by frequency, not by radius.** Taking the globally
+   smallest radius lands at ~1 GHz where x ≈ 1e-4: the orientation average is then
+   trivially isotropic and the run proves nothing about the machinery. (Also cost a round
+   of debugging a `c0/lambda` unit slip: `liste` row 5 is in metres, so `c0/λ` is Hz, not
+   MHz.)
+10. **The Rayleigh cross-section formula is not an anchor beyond x ≈ 0.1.** The first
+   version of the layer-2 anchor was `Cext = 4kV·Im K` (deliberately loose, 0.05–50×).
+   Calibrating it against the validated Mie helper (`baselines/check_baselines.py`,
+   itself pinned in §9.1) showed the formula is exact only for x ≲ 0.01 and then diverges
+   fast: `Qext/(4x Im K)` = 1.000 at x=0.01, **1.011 at x=0.05, 3.34 at x=0.31, 13.7 at
+   x=0.87**. So IconSnow's correct 1.07 agreement with Mie read as "18× too high" and
+   looked like a unit bug in the pipeline for a while. The anchor is now **the
+   volume-equivalent Mie sphere** computed with the validated helper and the run's own
+   dielectric function, band 0.2–5× — a real physics gate at every x in the size grid.
+   (The general lesson is §9.7's: check the *reference*, not just the residual.)
+
+### Operational checklist for the backlog submission
+
+Derived from the above; independent of the layer results.
+
+1. **Freeze the vintage.** `export ADDA_BINARY=<1.4 build> ADDA_VERSION=1.4.0` (or flip the
+   config triple) and confirm `Generated by ADDA v.1.4.0` in the first run's log. Without
+   this, every job writes a false `software_version` into the SSDB (F3).
+2. **Clear stale caches** for the affected habit after any change of binary, scat grid or
+   `eps`: `rm -rf adda_results/<habit>/*_temp_data_*` (F1). `force_new=True` is the blunt
+   alternative and re-runs everything.
+3. **Smoke one cell per habit** (`--only configs --config <habit>`), then submit through
+   `adda_main_control.py`; the `_mueller_data.nc` file is the per-job idempotency marker.
+4. **Watch the solve ratio** in the log: ~25 % HongPlate_Id9, ~50 % HongColumn_Id7, 100 %
+   IconSnow/Liu. A ratio of 100 % where symmetry is flagged means the fill-in silently
+   stopped working.
+5. **Export** with `SSDB_HABIT`/`SSDB_EXPORT_NETCDF=1`, then gate the tree
+   (`--only export --store <habit>`): `version` = beta_0.9.1,
+   `CalculationData.software_version` = 1.4.0, `extMat_data` finite with a positive Cext,
+   `phaMat` finite and non-trivial, `backMat` finite **and non-zero** (a NaN file means a
+   pre-Phase-6 store — re-run it, do not ship it, F4).
+6. **TRO is not on the same footing as ARO.** `-orient avg` gives cross sections *and* the
+   orientation-averaged Mueller matrix, but there is **no TRO export script** (`adda_process_aro_particles.py`
+   walks ARO stores and `rawdata2average` expects β/θ grids), so TRO results end as a
+   `<storage_path>.zip`. Also remember the folder name carries the **radius** (F5). TRO
+   therefore needs its own export path before it can be published; the smoke cell proves
+   only that the solver side is healthy (`Qext` 1.675e-03, `Qabs` 1.638e-03, mueller on the
+   181-point θ grid, Mie ratio 1.119).
+
+---
+
 # 10. Repo slimming — `adda_shape_files/` purged from git history ✅ (2026-11-10)
 
 ## 10.1 Why
