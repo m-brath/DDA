@@ -172,15 +172,24 @@ reference patterns only.**
    forward peak is scalar-diffraction like (cone residual 5.5e-3, M33=M44=M11,
    off-diagonals ≲7e-3), so one scalar profile is a sufficient descriptor where
    the model is valid — useful for internal 9B only. Report §9.6.
-   **9C-0b done (2026-11-14): free format + free angular grid decide nothing;
-   the consumer's 19-point grid does.** `analysis/phase9c_gridrep.py` (same
-   dumps, no solves): (A) the ARO reader synthesises the stored SH at
-   `grid_size_theta = nza = 19` (`assp.py:446` → `sph.create_regular_representation`,
-   which builds ≥2·ntrunc+2 then interpolates down), costing `err_full`
-   0.032/0.102/0.252 and `err_peak` 0.026/0.081/0.148 at x=2 face / x=5 edge /
-   x=5 face = **6–50× the production 0.005** (g only 0.6–1.6 % — pure
-   quadrature loss; the SH low-pass moves it <0.02 %; truncation alone costs
-   Δg=1.4e-5 = projection floor). (B) at equal accuracy (`err_full`+`err_peak`
+   **9C-0b done (2026-11-14, corrected 2026-11-16): free format + free angular grid
+   decide nothing; the consumer's optional 19-point *tabulation* loses the high-x lobe
+   shape, not the peak.** `analysis/phase9c_gridrep.py` (same dumps, no solves):
+   the stored ARO product carries the scattering-angle dependence in its SH
+   coefficients (effective bands ntrunc 2/3 at the delivered x=0.09/0.19 cells —
+   axis export-capped to 40/45 — 25/129 at the x=5 dumps) — the 19 values in
+   `phaMat` are the **incidence**
+   angles, so the forward peak is in the file (Brath 2020 Figs. 9–10). Only
+   `assp.py`'s conversion sets `za_sca := za_inc` (`nza=19`, ARTS convention) and
+   interpolates the synthesised field down to 19 nodes. Corrected measurement
+   (both fields normalised by the native integral; stored files pushed through the
+   reader's own `create_regular_representation`): p(0) ratio **1.0000** everywhere
+   (θ=0 is a grid node, never interpolated), `err_peak`/`err_full`
+   0.001–0.015 at x=0.09/0.19 and 0.029/0.102/0.249 at x=2 face / x=5 edge /
+   x=5 face, table integral +0.1…+16.8 % — i.e. a **high-x** effect (lobe half-width
+   ~1/x), not a general peak loss; `rttov.assp2g` is TRO-only
+   (`ptype=='totally_random'`), so the old "g survives" column described no ARO
+   consumer. Report §9.7 errata. (B) at equal accuracy (`err_full`+`err_peak`
    ≤0.005 **and** |Δg|/g ≤1e-3) tabulation needs 928/7544/1536 samples vs
    66/8515/351 SH coefficients = 14.1×/0.89×/4.4×. (C) a band-limit scan
    (lmax 10→90 on the widest dump) shows the node count saturating (~7.6k,
@@ -191,8 +200,10 @@ reference patterns only.**
    would trade away the Wigner-rotation algebra. The apparent 3–30× tabulation win was an artefact of the
    production norm's sinθ weight (11 nodes pass err_full=0.005 while 12.7 %
    wrong in g).
-   ⇒ R1 (fix the ARTS-side grid, zero storage) is the only lever worth pulling;
-   R2 withdrawn, R3 NO-GO. Report §9.7, manual §1.9.9.
+   ⇒ R1 (fix the ARTS-side grid, zero storage) survives only as an optional
+   consumer refactor, worth it for x ≳ 2; R2 withdrawn, R3 NO-GO. Report §9.7,
+   manual §1.9.9; corrected end-to-end measurements:
+   `analysis/phase9c19_reader_check.py` → `phase9c19_reader_check.json` (G1–G5 PASS).
    **Phase 9D done (2026-11-15): the operational path is re-validated end-to-end and
    green — 192/192 checks.** `analysis/phase9d_revalidate.py` drives four layers
    (`--only {baseline,configs,export}`, `--config`, `--store`, `--reuse`) and writes

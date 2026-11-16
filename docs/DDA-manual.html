@@ -37,8 +37,9 @@
 <p><strong>Single scattering properties of randomly oriented hydrometeors (ADDA → ARTS SSDB)</strong></p>
 <p><em>Version: 2026-11-16 · repo state: Phases 0–8 complete (modernization plan done), Phase 9A
 scanned (analytic diffraction-peak model, not yet wired in), Phase 9C-0a/0b closed both the
-SSDB-hybrid <em>and</em> the tabulation alternative (the remaining lever is the consumer's angular
-grid), Phase 9D re-validated the whole operational path end-to-end (192/192 checks) — backscatter Mueller export
+SSDB-hybrid <em>and</em> the tabulation alternative (the stored field carries the forward peak; the only
+remaining lever is an optional ARTS-side reader refactor, worth it for <span class="arithmatex">\(x\gtrsim2\)</span>), Phase 9D
+re-validated the whole operational path end-to-end (192/192 checks) — backscatter Mueller export
 (<code>beta_0.9.1</code>) and NetCDF4 Mueller artifacts live; ARO/TRO backlog ready for HPC production runs</em></p>
 <hr />
 <h2 id="how-to-use-this-manual">How to use this manual</h2>
@@ -335,17 +336,23 @@ a fresh clone must be provisioned by hand before anything habit-related can run 
  By-product: the ARO forward peak is scalar-diffraction like (cone residual
  ≤2.8e-2), so a single scalar profile is a sufficient descriptor for the
  internal 9B route.</li>
-<li><strong>Phase 9C-0b done (2026-11-14):</strong> with a free format and a free angular grid,
- <strong>neither</strong> a format change <strong>nor</strong> a tabulated phase matrix buys anything
- substantial. A non-uniform node grid needs 14.1× / 4.4× more samples than the SH
- coefficients at equal accuracy (x=2 / x=5 face); a band-limit scan shows the ratio
+<li><strong>Phase 9C-0b done (2026-11-14, corrected 2026-11-16):</strong> with a free format and a
+ free angular grid, <strong>neither</strong> a format change <strong>nor</strong> a tabulated phase matrix buys
+ anything substantial. A non-uniform node grid needs 14.1× / 4.4× more samples than the
+ SH coefficients at equal accuracy (x=2 / x=5 face); a band-limit scan shows the ratio
  falling as <span class="arithmatex">\(l_{\max}^{-2}\)</span> and crossing 1 only near <span class="arithmatex">\(l_{\max}\approx125\)</span>, so the best
  case is ~1–2× count / ~2–4× bytes on the extreme-bandwidth cells (and it would trade
  away the Wigner-rotation algebra). The earlier 3–30× "tabulation win" was an artefact of the
- production norm's <code>sin(theta)</code> weight. What <em>does</em> cost a factor 6–50 in peak accuracy
- is the consumer: the ARO reader resamples the stored SH onto 19 polar points.
- The remaining lever is therefore the ARTS-side grid (R1, zero storage cost);
- R2 withdrawn, R3 stays NO-GO (§1.9.9; report §9.7).</li>
+ production norm's <code>sin(theta)</code> weight. The stored product is <strong>not</strong> angularly
+ impoverished: the 19 values in <code>phaMat</code> are the <em>incidence</em> angles, while the
+ scattering-angle dependence — and with it the forward peak (Brath et al. 2020,
+ Figs. 9–10) — is carried by the SH coefficient axis. What does degrade is the
+ <strong>consumer's</strong> optional conversion of that field to a 19-point table (<code>assp.py</code> sets
+ <code>za_sca := za_inc</code> because ARTS wants them equal): the peak <em>value</em> survives exactly,
+ the lobe <em>shape</em> between the 10° nodes costs <span class="arithmatex">\(3\cdot10^{-3}\dots1.5\cdot10^{-2}\)</span> at <span class="arithmatex">\(x\lesssim0.2\)</span> and up
+ to 0.25 at <span class="arithmatex">\(x=5\)</span>. The remaining lever is therefore the ARTS-side grid (R1, zero
+ storage cost, only worth pulling for <span class="arithmatex">\(x\gtrsim2\)</span>); R2 withdrawn, R3 stays NO-GO
+ (§1.9.9; report §9.7).</li>
 <li><strong>Phase 9D done (2026-11-15):</strong> the whole operational path re-driven on the current
  tree and recorded as evidence — <strong>192/192 checks PASS</strong>
  (<code>analysis/phase9d_revalidate.py</code> → <code>phase9d_revalidate.json</code> / <code>_status.txt</code>, report §9.8).
@@ -1577,62 +1584,131 @@ no per-element amplitude tensor is needed.</p>
 <p><strong>Verdict:</strong> the SSDB hybrid (9C Option 2) is closed; 9C Option 1
 (reconstruct-before-export, format untouched) is unaffected and is what 9B would deliver.
 Report §9.6.</p>
-<h3 id="199-the-format-is-fine-the-readers-19-point-grid-is-not-phase-9c-0b">1.9.9 The format is fine — the reader's 19-point grid is not (Phase 9C-0b)</h3>
-<p>9C-0a ruled out compressing the peak into coefficients. The natural follow-up was
-"then change the format / the angular grid" — the <em>format</em> is ours. 9C-0b
-(<code>analysis/phase9c_gridrep.py</code>, Phase-9A dumps, no new solves) tested both halves of
-that and found the premise wrong in an instructive way.</p>
-<p><strong>The reader throws the peak away.</strong> The ARO branch of <code>assp.py</code> calls
-<code>create_regular_representation(phamat_sph, lmax, grid_size_theta=nza)</code> with
-<code>nza = len(za_inc) = 19</code>, and <code>sph.py</code> synthesises on at least <span class="arithmatex">\(2n_{\text{trunc}}+2\)</span>
-polar points and then <strong>interpolates down to 19</strong>. So the consumer never sees the
-stored field. Measured (x=2 face / x=5 face, 10° spacing against a lobe whose
-half-width is ~18°):</p>
+<h3 id="199-what-the-19-points-are-and-what-the-readers-tabulation-costs-phase-9c-0b">1.9.9 What the 19 points are — and what the reader's tabulation costs (Phase 9C-0b)</h3>
+<blockquote>
+<p><strong>Errata (2026-11-16).</strong> An earlier version of this section was titled "the reader's
+19-point grid is not [fine]" and claimed the reader "throws the peak away", costing
+6–50× the production tolerance. That framing was wrong on three counts and is
+corrected below: (i) the 19 values are the <strong>incidence</strong> angles, not the scattering
+angles; (ii) the scattering-angle dependence — and with it the forward peak — is
+stored in full as spherical-harmonic coefficients; (iii) at the cells 9D actually
+exports the phase function is nearly isotropic, so a 19-point table loses nothing.
+The original numbers survive in <code>analysis/phase9c_gridrep.json</code>; they are superseded
+by the table here, which reproduces <code>analysis/phase9c19_reader_check.py</code> →
+<code>phase9c19_reader_check.json</code> (gates G1–G5 all PASS) (report §9.7 errata).</p>
+</blockquote>
+<p><strong>The stored product carries the full angular field.</strong> An ARO entry is
+<code>phaMat_data_real(phaMatElem, aa_inc, za_inc, sph_coeffs_scat)</code>, e.g.
+<code>(16, 1, 19, 861)</code> for the 10 µm cell. Read the axes correctly: <code>aa_inc</code>/<code>za_inc</code>
+are the <strong>incoming</strong> direction, and the <strong>outgoing</strong> (scattering-angle) dependence
+lives in the coefficient axis — a spherical-harmonic expansion to the band limit the
+cell needs. Measured effective bands: above <span class="arithmatex">\(l=2\)</span> (<span class="arithmatex">\(x=0.09\)</span>) / <span class="arithmatex">\(l=3\)</span> (<span class="arithmatex">\(x=0.19\)</span>) no
+M11 coefficient exceeds <span class="arithmatex">\(10^{-3}\)</span> of the <span class="arithmatex">\(l=0\)</span> term — the orientation-averaged
+field needs a band of 2–3 — while the stored axis is capped per cell at
+<span class="arithmatex">\(l_{\max}=40/45\)</span> by the Phase-8 export rule
+<code>acf.scatgrid_ntrunc_cap(x, margin=export_sph_margin=10)</code> (§1.6.1), i.e. the file
+carries the peak structure with a large safety margin; the Phase-9A x=5 dumps were
+computed at <span class="arithmatex">\(l_{\max}=25\)</span> (face) / 129 (edge). The
+forward peak is a feature of exactly that dependence — Brath et al. (2020),
+Figs. 9–10 — so it is stored, not discarded. The number 19 says nothing about the
+scattering-angle resolution of the database.</p>
+<p><strong>Where a 19-point scattering grid does appear.</strong> Only in the consumer's conversion:
+<code>assp.py</code>'s ARO branch tabulates the SH for ARTS and sets <code>za_sca := za_inc</code>
+(<code>nza = 19</code>) because <em>"ARTS requires za_inc == za_sca"</em> (its own comment adds that
+this could be replaced by two independent grids); <code>sph.create_regular_representation</code>
+then synthesises on at least <span class="arithmatex">\(2n_{\text{trunc}}+2\)</span> polar points and <strong>linearly
+interpolates down to 19</strong>. That single resampling is the whole story, and it is
+consumer-side.</p>
+<p><strong>What that resampling costs.</strong> Because <span class="arithmatex">\(\theta=0\)</span> is a <em>node</em> of the 19-point grid,
+an interpolator reproduces the peak <strong>value</strong> exactly — measured <span class="arithmatex">\(p(0)\)</span> ratio
+<span class="arithmatex">\(=1.0000\)</span> for all 19 incidence angles of both 886 GHz products. What degrades is the
+lobe <em>shape between the 10° nodes</em> and, with it, the table's own trapezoidal
+integral. Both grow with <span class="arithmatex">\(x\)</span>, i.e. with how narrow the lobe is relative to the 10°
+spacing:</p>
 <table>
 <thead>
 <tr>
-<th>quantity</th>
-<th>x=2 face</th>
-<th>x=5 edge</th>
-<th>x=5 face</th>
+<th>cell</th>
+<th>source</th>
+<th><span class="arithmatex">\(n_{\text{trunc}}\)</span> eff (cap)</th>
+<th><span class="arithmatex">\(p(0)\)</span> ratio</th>
+<th><code>err_peak</code> (θ ≤ 40°)</th>
+<th><code>err_full</code></th>
+<th>table <span class="arithmatex">\(\int\)</span></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>consumer <code>err_full</code></td>
+<td><span class="arithmatex">\(x=0.09\)</span> HongPlate 886 GHz</td>
+<td>stored SSDB file</td>
+<td>2 (40)</td>
+<td>1.0000</td>
+<td>0.001–0.006</td>
+<td>0.003–0.015</td>
+<td>+0.1 … +1.4 %</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x=0.19\)</span> Liu 886 GHz</td>
+<td>stored SSDB file</td>
+<td>3 (45)</td>
+<td>1.0000</td>
+<td>0.001–0.006</td>
+<td>0.003–0.012</td>
+<td>+0.1 … +1.1 %</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x=2\)</span> face</td>
+<td>Phase-9A dump</td>
+<td>10</td>
+<td>1.0000</td>
+<td>0.029</td>
 <td>0.032</td>
+<td>+2.4 %</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(x=5\)</span> edge</td>
+<td>Phase-9A dump</td>
+<td>129</td>
+<td>1.0000</td>
 <td>0.102</td>
-<td>0.252</td>
+<td>0.102</td>
+<td>+6.2 %</td>
 </tr>
 <tr>
-<td>consumer <code>err_peak</code> (θ ≤ 40°)</td>
-<td>0.026</td>
-<td>0.081</td>
-<td>0.148</td>
-</tr>
-<tr>
-<td>g, coarse trapz (what <code>assp2g</code> does)</td>
-<td>−0.6 %</td>
-<td>−1.1 %</td>
-<td>−1.6 %</td>
-</tr>
-<tr>
-<td>g, SH truncation alone</td>
-<td>0.0 %</td>
-<td>0.0 %</td>
-<td>0.0 %</td>
+<td><span class="arithmatex">\(x=5\)</span> face</td>
+<td>Phase-9A dump</td>
+<td>25</td>
+<td>1.0000</td>
+<td>0.249</td>
+<td>0.249</td>
+<td>+16.8 %</td>
 </tr>
 </tbody>
 </table>
-<p>The phase-matrix shape is off by 6–50× the production tolerance, yet g survives almost
-unharmed because the SH band-limit has already smoothed the field before the coarse
-trapz — which is why nobody noticed. <strong>The fix costs no storage:</strong> decouple
-<code>za_sca</code> from <code>za_inc</code> and synthesise on ≥ <span class="arithmatex">\(2n_{\text{trunc}}+2\)</span> points (the reader's
-own comment says the ARTS convention could be replaced by two independent grids).
-The loss grows with <span class="arithmatex">\(x\)</span> (at <span class="arithmatex">\(x=10\)</span> the lobe is ~9° wide, i.e. at the 10° sampling).</p>
+<p>The two stored-file rows were produced <em>end-to-end from the delivered product</em>
+(<code>analysis/phase9c19_reader_check.py</code>, gates G1–G5 PASS): the coefficients were read
+out of the NetCDF and pushed through the consumer's own
+<code>create_regular_representation</code> at 181 and at 19 polar points — the consumer's
+<code>get_lmax</code> also derives <span class="arithmatex">\(l_{\max}\)</span> from the array length (40/45), so the
+synthesised grid matches the real reader exactly. The dump rows apply the
+same metric to the Phase-9A single-orientation fields; they are the high-<span class="arithmatex">\(x\)</span> upper
+bound, because ARO averaging does not narrow the forward lobe.</p>
+<p><strong>Scope.</strong> 9D's cells (<span class="arithmatex">\(x\le0.9\)</span>) are the harmless regime — a nearly isotropic phase
+function is exactly representable on 19 nodes. The backlog is not: at 886 GHz the
+configured size grids reach <span class="arithmatex">\(x=9.3\)</span> (HongPlate), 9.4 (HongColumn), 8.8 (Icon) and
+9.7 (Liu), and most cells there sit above <span class="arithmatex">\(x=2\)</span>. For those, the 19-point <em>table</em> is a
+real limitation — but of the consumer path, not of the format, the storage or the
+pipeline. Note also that <code>rttov.assp2g</code> asserts <code>ptype == 'totally_random'</code> and is
+therefore TRO-only; the "g survives almost unharmed" column of the original table
+described no ARO consumer at all and has been removed.</p>
+<p>The original numbers (0.026/0.081/0.148) differed from the rows above for a second
+reason: they normalised each table by its <em>own</em> trapezoidal integral, which folds the
+coarse rule's weight error (up to 17 % at <span class="arithmatex">\(x=5\)</span> face) into the shape metric. The table
+here normalises both fields by the native integral, so <code>err_*</code> is a pure shape error
+and the integral error is reported separately.</p>
 <p><strong>Tabulation is not the cheaper representation.</strong> With all three criteria enforced at
 once — production <code>err_full ≤ 0.005</code>, unweighted <code>err_peak ≤ 0.005</code> over θ ≤ 40°, and
-<span class="arithmatex">\(|\Delta g|/g \le 10^{-3}\)</span> — greedy non-uniform node growth gives</p>
+the first moment <span class="arithmatex">\(|\Delta g|/g \le 10^{-3}\)</span> — greedy non-uniform node growth gives</p>
 <table>
 <thead>
 <tr>
@@ -1716,11 +1792,14 @@ discounts exactly the feature it was introduced to police. It is a safe sizing r
 SH (whose truncation error really is dominated by the peak's ℓ-tail) but an unsafe rule
 for any grid product. Any node-based future product must add <code>err_peak</code> and a moment
 check to its acceptance test.</p>
-<p><strong>Verdict:</strong> the SSDB <em>format</em> stays as it is; the actionable item is the consumer-side
-grid (9C "R1", zero storage cost, 6–50× better peak fidelity). R2 (tabulate instead of
-SH) is withdrawn as a storage strategy — at best ~1–2× count / ~2–4× bytes on the
-extreme-bandwidth cells, 4–90× worse on the bulk — and R3 (analytic peak + residual)
-stays NO-GO per §1.9.8. Report §9.7.</p>
+<p><strong>Verdict:</strong> the SSDB <em>format</em> and the stored field stay as they are — the peak is in
+the coefficients. 9C "R1" survives only as an <strong>optional consumer refactor</strong>: if the
+high-<span class="arithmatex">\(x\)</span> ARO cells are to be consumed through <code>assp.py</code>'s tabulated path, decouple
+<code>za_sca</code> from <code>za_inc</code> and synthesise on ≥ <span class="arithmatex">\(2n_{\text{trunc}}+2\)</span> polar points (zero
+storage cost, but a code change on the ARTS side, and unnecessary for <span class="arithmatex">\(x\lesssim1\)</span>).
+R2 (tabulate instead of SH) is withdrawn as a storage strategy — at best ~1–2× count /
+~2–4× bytes on the extreme-bandwidth cells, 4–90× worse on the bulk — and R3 (analytic
+peak + residual) stays NO-GO per §1.9.8. Report §9.7.</p>
 <hr />
 <h1 id="part-2-architecture-data-flow">Part 2 — Architecture &amp; data flow</h1>
 <h2 id="21-aro-call-graph-production-path">2.1 ARO call graph (production path)</h2>
@@ -2147,6 +2226,11 @@ casually; a new golden requires re-deriving the noise budget.</p>
 <td><code>analysis/phase9d_revalidate.py</code> → <code>phase9d_revalidate.json</code>, <code>_status.txt</code></td>
 <td><strong>192/192 PASS</strong>: 6 golden cases bit-identical under 1.4.0; 4 ARO habits solved end-to-end (x = 0.09…0.87) with Cext within 1.03–1.14× the volume-equivalent Mie sphere and mirror fill fractions 0.276 / 0.525 / 1.0 / 1.0 vs the <span class="arithmatex">\(1-2^{-k}\)</span> law; TRO <code>-orient avg</code> Qext/Qabs ordered (Mie ratio 1.12) + 181-row mueller; SSDB export 38 files, <code>beta_0.9.1</code>, finite <code>phaMat</code>/<code>backMat</code> (report §9.8)</td>
 </tr>
+<tr>
+<td>19-point tabulation cost, stored product (Phase 9C-0b errata)</td>
+<td><code>analysis/phase9c19_reader_check.py</code> → <code>phase9c19_reader_check.json</code></td>
+<td>G1–G5 PASS: p(0) reproduced to <span class="arithmatex">\(5\cdot10^{-15}\)</span>; delivered x=0.09/0.19 cells <code>err_full</code> <span class="arithmatex">\(\le0.0154\)</span> (19-node table harmless at low x); loss grows with bandwidth (<span class="arithmatex">\(0.032&lt;0.102&lt;0.249\)</span>); damage is shape, not peak value; effective band 2–3 vs export-capped axis 40/45 — peak stored in full</td>
+</tr>
 </tbody>
 </table>
 <p>Harness lessons that produced <em>false</em> failures — remember them when writing new gates:
@@ -2414,6 +2498,7 @@ Missing config keys degrade to <code>'n/a'</code> (<code>getattr(ac, …, 'n/a')
 </li>
 <li><strong>The per-vertex temp cache carries NO solver provenance.</strong> <code>acf.write_variables</code> stores only <code>mueller_sph</code>, <code>sph_l</code>/<code>sph_m</code>, <code>relerror</code>, <code>ext_mat</code>, <code>back_mat</code>, <code>back_mat_ring</code>, <code>max_len_coeffs</code>, <code>max_ntrunc</code> — no ADDA version, no binary path, no scat-grid parameters, no <code>eps</code>. <code>acf.read_data_from_netcdf</code> accepts such a file unconditionally (the <em>only</em> forced re-run is a missing <code>back_matrix</code>, i.e. a pre-Phase-6 store), so resuming a half-finished <code>&lt;shape&gt;_temp_data_vertex_*.nc</code> set under a different binary, scattering grid or tolerance <strong>silently mixes vintages</strong>, while <code>_overview_data.mat</code> records only the config in force during the last invocation. Consequence: when switching <code>ADDA_BINARY</code>/<code>ADDA_VERSION</code>, flipping <code>scatgrid_adaptive</code>, or changing <code>eps</code>, delete the run directory (or at least <code>&lt;shape&gt;_temp_data_*</code>) first — <code>analysis/phase9d_revalidate.py</code> does this deliberately. ADDA has no <code>-version</code> flag, but its log header <code>Generated by ADDA v.1.4.0</code> is parseable, which is how a runtime provenance guard would be built (report §9.8).</li>
 <li><strong>The TRO store label is the equivalent RADIUS under a <code>deq</code> (diameter) name, and TRO has no export script.</strong> <code>adda_sub_control_randomorient.py</code> builds the folder name from <code>strings={'DEQ':req,...}</code> with <code>req = liste[1,idx]*1e6</code>, i.e. the volume-equivalent <strong>radius</strong>, while the ADDA call correctly uses <code>-eq_rad req</code> — the physics is right, the label is not. The ARO path (<code>adda_main_control.py</code>) labels the <strong>diameter</strong>, so <code>HongPlate_Id9_TOR_deq00005um_freq886.0GHz_T0190K.zip</code> is the D_veq = 10 µm cell: any inventory, cleanup glob or cross-comparison that parses these names is off by 2×. The SSDB export is unaffected (it reads D from the <code>.meta.mat</code>), but there is <strong>no TRO export path at all</strong> — <code>adda_process_aro_particles.py</code>/<code>rawdata2average</code> walk ARO stores with β/θ grids, so TRO results stop as a <code>&lt;storage_path&gt;.zip</code> (mueller + CrossSec + logs) and need their own exporter before publication. Also note the TRO <code>CrossSec</code> file written by <code>-orient avg</code> contains only <code>Cext/Qext/Cabs/Qabs</code> — ADDA never emits <code>Qsca</code> there; derive it as <code>Qext − Qabs</code> (report §9.8, F5).</li>
+<li><strong>The 19 in <code>phaMat_data_real</code> is the INCIDENCE grid, not a scattering-angle resolution limit (Phase-9C-0b retraction).</strong> The variable's axes are <code>(phaMatElem, aa_inc, za_inc, sph_coeffs_scat)</code>: <code>za_inc</code>/<code>aa_inc</code> are <em>incoming</em> directions, and ALL outgoing-direction dependence — forward peak included — sits on the SH coefficient axis (per-cell export cap per §1.6.1: 40/45 slots at <span class="arithmatex">\(x\)</span>=0.09/0.19, effective band 2–3). The 19-point <em>scattering</em> grid exists only in <code>assp.py</code>'s conversion (<code>za_sca := za_inc</code>, ARTS convention) and interpolates the synthesised field down; p(0) survives to <span class="arithmatex">\(5\cdot10^{-15}\)</span> (<span class="arithmatex">\(\theta=0\)</span> is a node) and only the between-node lobe shape costs anything, growing with <span class="arithmatex">\(x\)</span> (§1.9.9). An early reading inverted this and a section erratum followed — read the axis labels before claiming anything about "database angular resolution" (report §9.7 errata, <code>analysis/phase9c19_reader_check.py</code>).</li>
 </ol>
 <h1 id="appendix-e-baseline-simulation-results">Appendix E — Baseline simulation results</h1>
 <p>The frozen regression set behind §4.1: six ADDA runs mirroring the exact CLI of

@@ -1,0 +1,494 @@
+{
+ "phase": "9C-0b errata",
+ "question": "what does the consumer 19-point tabulation cost?",
+ "peak_band_deg": 40.0,
+ "n_native": 181,
+ "n_reader": 19,
+ "cells": [
+  {
+   "label": "x=0.09 HongPlate 886 GHz",
+   "file": "adda_results/SSD/Azimuthally_random/ice/Aggregate/Pristine/HongPlate_Id9/AzimuthallyRandom_beta000deg/Dmax00013um_Dveq00010um_Mass4.79983e-13kg/Freq0886.000GHz_T190K.nc",
+   "source": "stored SSDB product (through create_regular_representation)",
+   "ntrunc": 40,
+   "ntrunc_effective": [
+    2,
+    2
+   ],
+   "n_incidence": 19,
+   "rows": [
+    {
+     "p0_ratio": 1.000000000000003,
+     "err_peak": 0.0019692770593812484,
+     "err_full": 0.002837504028694731,
+     "table_integral_rel": 0.0012762029156043742,
+     "za_inc_deg": 0.0
+    },
+    {
+     "p0_ratio": 0.9999999999999998,
+     "err_peak": 0.0018705873781317275,
+     "err_full": 0.0030277826492368367,
+     "table_integral_rel": 0.0015766214874093354,
+     "za_inc_deg": 10.0
+    },
+    {
+     "p0_ratio": 1.0000000000000002,
+     "err_peak": 0.0015982667727447483,
+     "err_full": 0.0037734749457164728,
+     "table_integral_rel": 0.0025456853338285956,
+     "za_inc_deg": 20.0
+    },
+    {
+     "p0_ratio": 1.0000000000000016,
+     "err_peak": 0.0013011548508648169,
+     "err_full": 0.00509259329660776,
+     "table_integral_rel": 0.004031700264887528,
+     "za_inc_deg": 30.0
+    },
+    {
+     "p0_ratio": 0.9999999999999984,
+     "err_peak": 0.001426163171032989,
+     "err_full": 0.006981334380110768,
+     "table_integral_rel": 0.005977055214726468,
+     "za_inc_deg": 40.0
+    },
+    {
+     "p0_ratio": 1.0000000000000027,
+     "err_peak": 0.002253374330554909,
+     "err_full": 0.00922707492734583,
+     "table_integral_rel": 0.008194409576798956,
+     "za_inc_deg": 50.0
+    },
+    {
+     "p0_ratio": 0.999999999999998,
+     "err_peak": 0.0034700813145024287,
+     "err_full": 0.011517597149408485,
+     "table_integral_rel": 0.01041883528298615,
+     "za_inc_deg": 60.0
+    },
+    {
+     "p0_ratio": 1.0000000000000002,
+     "err_peak": 0.004732446461019599,
+     "err_full": 0.013498478767277028,
+     "table_integral_rel": 0.0123382869950317,
+     "za_inc_deg": 70.0
+    },
+    {
+     "p0_ratio": 0.9999999999999968,
+     "err_peak": 0.0057185135615716864,
+     "err_full": 0.01489768037270241,
+     "table_integral_rel": 0.01369658543529173,
+     "za_inc_deg": 80.0
+    },
+    {
+     "p0_ratio": 0.9999999999999989,
+     "err_peak": 0.006079358177362188,
+     "err_full": 0.015363070732548131,
+     "table_integral_rel": 0.014152260844762843,
+     "za_inc_deg": 90.0
+    },
+    {
+     "p0_ratio": 1.000000000000001,
+     "err_peak": 0.005711959456708095,
+     "err_full": 0.014897749345930687,
+     "table_integral_rel": 0.013696675616300391,
+     "za_inc_deg": 100.0
+    },
+    {
+     "p0_ratio": 0.9999999999999957,
+     "err_peak": 0.0047205231940658345,
+     "err_full": 0.013498629885613959,
+     "table_integral_rel": 0.012338469017007414,
+     "za_inc_deg": 110.0
+    },
+    {
+     "p0_ratio": 0.999999999999999,
+     "err_peak": 0.0034563757195945864,
+     "err_full": 0.011517792179825083,
+     "table_integral_rel": 0.010419064043940773,
+     "za_inc_deg": 120.0
+    },
+    {
+     "p0_ratio": 1.0000000000000029,
+     "err_peak": 0.0022414124328298817,
+     "err_full": 0.009227353297703134,
+     "table_integral_rel": 0.008194707835180282,
+     "za_inc_deg": 130.0
+    },
+    {
+     "p0_ratio": 0.9999999999999954,
+     "err_peak": 0.0014191314477830209,
+     "err_full": 0.006981539176782338,
+     "table_integral_rel": 0.0059772780716103036,
+     "za_inc_deg": 140.0
+    },
+    {
+     "p0_ratio": 0.9999999999999986,
+     "err_peak": 0.0012982532428513426,
+     "err_full": 0.005092661579379308,
+     "table_integral_rel": 0.004031788116620971,
+     "za_inc_deg": 150.0
+    },
+    {
+     "p0_ratio": 0.9999999999999952,
+     "err_peak": 0.0015944260793129784,
+     "err_full": 0.003773595013027132,
+     "table_integral_rel": 0.0025458137467373465,
+     "za_inc_deg": 160.0
+    },
+    {
+     "p0_ratio": 0.9999999999999998,
+     "err_peak": 0.001864576601344898,
+     "err_full": 0.0030278307280294653,
+     "table_integral_rel": 0.0015766750428409804,
+     "za_inc_deg": 170.0
+    },
+    {
+     "p0_ratio": 1.0000000000000044,
+     "err_peak": 0.0019624540342560942,
+     "err_full": 0.002837504028914837,
+     "table_integral_rel": 0.001276202915897251,
+     "za_inc_deg": 180.0
+    }
+   ]
+  },
+  {
+   "label": "x=0.19 Liu 886 GHz",
+   "file": "adda_results/SSD/Azimuthally_random/ice/Aggregate/Pristine/LiuSectorSnowflake_Id3/AzimuthallyRandom_beta000deg/Dmax00020um_Dveq00020um_Mass3.83986e-12kg/Freq0886.000GHz_T230K.nc",
+   "source": "stored SSDB product (through create_regular_representation)",
+   "ntrunc": 45,
+   "ntrunc_effective": [
+    2,
+    3
+   ],
+   "n_incidence": 19,
+   "rows": [
+    {
+     "p0_ratio": 1.0000000000000007,
+     "err_peak": 0.001958996671551504,
+     "err_full": 0.0028609059084952304,
+     "table_integral_rel": 0.001315468824527155,
+     "za_inc_deg": 0.0
+    },
+    {
+     "p0_ratio": 1.0000000000000033,
+     "err_peak": 0.0018360931549062682,
+     "err_full": 0.0030258108483943837,
+     "table_integral_rel": 0.0016108956525773266,
+     "za_inc_deg": 10.0
+    },
+    {
+     "p0_ratio": 1.000000000000003,
+     "err_peak": 0.0014971179493590112,
+     "err_full": 0.003602084044761004,
+     "table_integral_rel": 0.0024596036846231684,
+     "za_inc_deg": 20.0
+    },
+    {
+     "p0_ratio": 0.9999999999999979,
+     "err_peak": 0.0011289368527479704,
+     "err_full": 0.004677225509351125,
+     "table_integral_rel": 0.0037613684904198585,
+     "za_inc_deg": 30.0
+    },
+    {
+     "p0_ratio": 1.0000000000000033,
+     "err_peak": 0.0013580349448559185,
+     "err_full": 0.00615305849642887,
+     "table_integral_rel": 0.005357115939417012,
+     "za_inc_deg": 40.0
+    },
+    {
+     "p0_ratio": 0.9999999999999981,
+     "err_peak": 0.0023709150324194117,
+     "err_full": 0.007805451327710582,
+     "table_integral_rel": 0.007056161437529962,
+     "za_inc_deg": 50.0
+    },
+    {
+     "p0_ratio": 0.9999999999999981,
+     "err_peak": 0.0037073509107834824,
+     "err_full": 0.009384675599658889,
+     "table_integral_rel": 0.008657201778233814,
+     "za_inc_deg": 60.0
+    },
+    {
+     "p0_ratio": 0.999999999999999,
+     "err_peak": 0.005028455563698865,
+     "err_full": 0.01066507446727192,
+     "table_integral_rel": 0.00996223702570731,
+     "za_inc_deg": 70.0
+    },
+    {
+     "p0_ratio": 1.0000000000000016,
+     "err_peak": 0.006013617834099788,
+     "err_full": 0.011491167804498362,
+     "table_integral_rel": 0.01081415148014564,
+     "za_inc_deg": 80.0
+    },
+    {
+     "p0_ratio": 1.0000000000000042,
+     "err_peak": 0.006382063666989571,
+     "err_full": 0.0117758726863395,
+     "table_integral_rel": 0.011110253305042228,
+     "za_inc_deg": 90.0
+    },
+    {
+     "p0_ratio": 1.0000000000000018,
+     "err_peak": 0.00601640265357536,
+     "err_full": 0.011491183168708586,
+     "table_integral_rel": 0.010814167015739784,
+     "za_inc_deg": 100.0
+    },
+    {
+     "p0_ratio": 0.9999999999999976,
+     "err_peak": 0.0050318814896406,
+     "err_full": 0.010665233000748921,
+     "table_integral_rel": 0.009962380724292341,
+     "za_inc_deg": 110.0
+    },
+    {
+     "p0_ratio": 1.0000000000000024,
+     "err_peak": 0.0037096353156670374,
+     "err_full": 0.009384641559256418,
+     "table_integral_rel": 0.008657185428955438,
+     "za_inc_deg": 120.0
+    },
+    {
+     "p0_ratio": 1.000000000000002,
+     "err_peak": 0.002370916665710247,
+     "err_full": 0.0078056916538583685,
+     "table_integral_rel": 0.007056378707151589,
+     "za_inc_deg": 130.0
+    },
+    {
+     "p0_ratio": 1.0000000000000016,
+     "err_peak": 0.0013494404802794763,
+     "err_full": 0.006153226072922282,
+     "table_integral_rel": 0.005357251279017872,
+     "za_inc_deg": 140.0
+    },
+    {
+     "p0_ratio": 0.9999999999999976,
+     "err_peak": 0.0010993554845258326,
+     "err_full": 0.004676416219172684,
+     "table_integral_rel": 0.003760599959883981,
+     "za_inc_deg": 150.0
+    },
+    {
+     "p0_ratio": 1.0000000000000007,
+     "err_peak": 0.0014556007139360449,
+     "err_full": 0.003601899245650995,
+     "table_integral_rel": 0.002459416914234458,
+     "za_inc_deg": 160.0
+    },
+    {
+     "p0_ratio": 1.0000000000000033,
+     "err_peak": 0.0017887414428777281,
+     "err_full": 0.0030258032220502776,
+     "table_integral_rel": 0.001610874870677792,
+     "za_inc_deg": 170.0
+    },
+    {
+     "p0_ratio": 0.9999999999999976,
+     "err_peak": 0.0019095510323618515,
+     "err_full": 0.002860905908609391,
+     "table_integral_rel": 0.0013154688246739266,
+     "za_inc_deg": 180.0
+    }
+   ]
+  },
+  {
+   "label": "x=2 face",
+   "file": "phase9_grids_HP_x2_face.npz",
+   "source": "Phase-9A single-orientation dump",
+   "ntrunc": 10,
+   "rows": [
+    {
+     "p0_ratio": 1.0,
+     "err_peak": 0.02916691264781406,
+     "err_full": 0.03151998569134963,
+     "table_integral_rel": 0.023916253507419327,
+     "x": 2.001613582419675
+    }
+   ]
+  },
+  {
+   "label": "x=5 edge",
+   "file": "phase9_grids_HP_x5_edge.npz",
+   "source": "Phase-9A single-orientation dump",
+   "ntrunc": 129,
+   "rows": [
+    {
+     "p0_ratio": 1.0,
+     "err_peak": 0.10157246087143997,
+     "err_full": 0.10156520817797277,
+     "table_integral_rel": 0.062292488587388783,
+     "x": 5.024966596067423
+    }
+   ]
+  },
+  {
+   "label": "x=5 face",
+   "file": "phase9_grids_HP_x5_face.npz",
+   "source": "Phase-9A single-orientation dump",
+   "ntrunc": 25,
+   "rows": [
+    {
+     "p0_ratio": 1.0,
+     "err_peak": 0.24876873422879958,
+     "err_full": 0.24893703379925175,
+     "table_integral_rel": 0.16822335760838603,
+     "x": 5.024966596067423
+    }
+   ]
+  }
+ ],
+ "summary": [
+  {
+   "label": "x=0.09 HongPlate 886 GHz",
+   "source": "stored SSDB product (through create_regular_representation)",
+   "ntrunc": 40,
+   "n": 19,
+   "ntrunc_effective": [
+    2,
+    2
+   ],
+   "p0_ratio": {
+    "min": 0.9999999999999952,
+    "max": 1.0000000000000044
+   },
+   "err_peak": {
+    "min": 0.0012982532428513426,
+    "max": 0.006079358177362188
+   },
+   "err_full": {
+    "min": 0.002837504028694731,
+    "max": 0.015363070732548131
+   },
+   "table_integral_rel": {
+    "min": 0.0012762029156043742,
+    "max": 0.014152260844762843
+   }
+  },
+  {
+   "label": "x=0.19 Liu 886 GHz",
+   "source": "stored SSDB product (through create_regular_representation)",
+   "ntrunc": 45,
+   "n": 19,
+   "ntrunc_effective": [
+    2,
+    3
+   ],
+   "p0_ratio": {
+    "min": 0.9999999999999976,
+    "max": 1.0000000000000042
+   },
+   "err_peak": {
+    "min": 0.0010993554845258326,
+    "max": 0.006382063666989571
+   },
+   "err_full": {
+    "min": 0.0028609059084952304,
+    "max": 0.0117758726863395
+   },
+   "table_integral_rel": {
+    "min": 0.001315468824527155,
+    "max": 0.011110253305042228
+   }
+  },
+  {
+   "label": "x=2 face",
+   "source": "Phase-9A single-orientation dump",
+   "ntrunc": 10,
+   "n": 1,
+   "p0_ratio": {
+    "min": 1.0,
+    "max": 1.0
+   },
+   "err_peak": {
+    "min": 0.02916691264781406,
+    "max": 0.02916691264781406
+   },
+   "err_full": {
+    "min": 0.03151998569134963,
+    "max": 0.03151998569134963
+   },
+   "table_integral_rel": {
+    "min": 0.023916253507419327,
+    "max": 0.023916253507419327
+   }
+  },
+  {
+   "label": "x=5 edge",
+   "source": "Phase-9A single-orientation dump",
+   "ntrunc": 129,
+   "n": 1,
+   "p0_ratio": {
+    "min": 1.0,
+    "max": 1.0
+   },
+   "err_peak": {
+    "min": 0.10157246087143997,
+    "max": 0.10157246087143997
+   },
+   "err_full": {
+    "min": 0.10156520817797277,
+    "max": 0.10156520817797277
+   },
+   "table_integral_rel": {
+    "min": 0.062292488587388783,
+    "max": 0.062292488587388783
+   }
+  },
+  {
+   "label": "x=5 face",
+   "source": "Phase-9A single-orientation dump",
+   "ntrunc": 25,
+   "n": 1,
+   "p0_ratio": {
+    "min": 1.0,
+    "max": 1.0
+   },
+   "err_peak": {
+    "min": 0.24876873422879958,
+    "max": 0.24876873422879958
+   },
+   "err_full": {
+    "min": 0.24893703379925175,
+    "max": 0.24893703379925175
+   },
+   "table_integral_rel": {
+    "min": 0.16822335760838603,
+    "max": 0.16822335760838603
+   }
+  }
+ ],
+ "checks": [
+  {
+   "name": "G1 19-node table reproduces p(0) exactly",
+   "pass": true,
+   "detail": "worst |p(0) ratio - 1| = 4.77e-15"
+  },
+  {
+   "name": "G2 delivered (x <= 0.2) products: err_full <= 0.02",
+   "pass": true,
+   "detail": "worst err_full = 0.0154"
+  },
+  {
+   "name": "G3 loss grows with bandwidth (x=2 < x=5 edge < face)",
+   "pass": true,
+   "detail": "err_full 0.0315 < 0.1016 < 0.2489"
+  },
+  {
+   "name": "G4 high-x damage is shape, not peak value",
+   "pass": true,
+   "detail": "p(0) off by 4.8e-15 while err_full reaches 0.249"
+  },
+  {
+   "name": "G5 delivered products: effective band <= 5 (peak structure stored in full)",
+   "pass": true,
+   "detail": "effective l_max [2, 3] (nominal axis = Phase-8 export cap, larger)"
+  }
+ ],
+ "ok": true
+}

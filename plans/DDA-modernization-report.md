@@ -1947,17 +1947,52 @@ place.
 
 ---
 
-## 9.7 9C-0b: free format, free angular grid — tabulation does not beat SH; the 19-point reader grid does the damage (2026-11-14)
+## 9.7 9C-0b: free format, free angular grid — tabulation does not beat SH; the consumer's 19-point tabulation is a scoped, not a global, loss (2026-11-14, errata 2026-11-16)
+
+> **Errata (2026-11-16).** The first version of this section said "the 19-point reader
+> grid does the damage" and read the 19 values as an *angular-resolution limit of the
+> product*. Wrong on two counts, both corrected below:
+>
+> 1. **19 is the incidence grid, not the scattering grid.** `phaMat_data_real` is
+>    `(phaMatElem, aa_inc, za_inc, sph_coeffs_scat)`; the outgoing (scattering-angle)
+>    dependence is the SH coefficient axis, stored at the cell's own band limit
+>    (measured effective band: 2 at x=0.09, 3 at x=0.19 — no M11 coefficient above
+>    those l exceeds 1e-3 of the l=0 term; the axis itself is capped per cell at
+>    ntrunc 40/45 by the Phase-8 export rule `10·(x+4x^(1/3)+2)`, a large safety
+>    margin; 25/129 at the x=5 face/edge dumps).
+>    The forward peak is a feature of that dependence (Brath et al. 2020, Figs. 9–10)
+>    and is in the file. Nothing about the database caps the scattering-angle
+>    resolution at 19.
+> 2. **The 19-point table preserves the peak value exactly**, because θ=0 is a node of
+>    the reader's grid and interpolation never moves a node. Measured end-to-end on the
+>    delivered 886 GHz products (coefficients from the NetCDF pushed through the
+>    consumer's own `create_regular_representation`): p(0) ratio **1.0000** for all 19
+>    incidence angles, shape error 0.003–0.015 at x=0.09/0.19. The 0.03–0.25 numbers in
+>    part A below are real but describe the *shape between nodes* at x=2/5, i.e. the
+>    high-x cells, not a general peak loss; and they were normalised per-table (folding
+>    the coarse trapz weight into the metric). Corrected table in "A" below.
+>
+> `rttov.assp2g` (the "g" column) asserts `ptype == 'totally_random'`; it is TRO-only and
+> never described an ARO consumer. `analysis/phase9c_gridrep.json` keeps the original
+> numbers; they are superseded by A′, which is reproduced by
+> `analysis/phase9c19_reader_check.py` → `phase9c19_reader_check.json` (gates G1–G5,
+> all PASS: p(0) to 5e-15; delivered-cell err_full ≤ 0.0154; loss monotone in bandwidth;
+> damage is shape not peak; effective band 2–3 vs export-capped axis 40/45).
+> Harness note for the record: that checker had two defects on first run —
+> `create_regular_representation` returns **three** values (mat, theta_s, phi_s; the
+> script unpacked two) and G4's comparison was written inverted (`worst > 1e-6` where
+> "p(0) untouched" requires `< 1e-6`). Both caught only because the gates were run and
+> read, not just asserted — same lesson as §9.8's verifier catalogue.
 
 ### Question
 
 9C-0a closed *compressing* the peak into SH coefficients. It did not test the two
 things a free SSDB format leaves open:
 
-* **A — the evaluation grid.** The ARO reader synthesises the stored SH on exactly
-  `len(za_inc) = 19` polar points (10° spacing) and `assp2g` trapz-integrates the
-  asymmetry parameter on that same grid. What does that cost relative to what is
-  actually stored?
+* **A — the evaluation grid.** The ARO branch of `assp.py` sets `za_sca := za_inc`
+  (`nza = 19`, 10° spacing) because of the ARTS convention `za_inc == za_sca`, so its
+  *tabulated output* has 19 scattering-angle rows. What does that tabulation cost
+  relative to what is actually stored?
 * **B — the representation.** The format already carries tabulated phase matrices on
   per-entry `za_scat`/`aa_scat` grids with no uniformity requirement (that is how the
   TRO branch works, `assp.py:327-331`, `352`). A node grid costs O(nodes), an SH
@@ -1972,12 +2007,17 @@ full-eps normalisation except the explicitly named `err_peak` (see below).
 `sph.create_regular_representation(phamat_sph, lmax, grid_size_theta=nza,
 gridtype='regular')` is called with `nza = len(za_inc)` (`assp.py:446`), and `sph.py`
 first synthesises on `max(2·ntrunc+2, grid_size_theta)` and then **interpolates down to
-`nza`** (`sph.py:255-300`). So today's ARO consumer does not see the stored field — it
-sees a 19-point resampling of it. The in-code comment says the constraint
+`nza`** (`sph.py:255-300`). So the *tabulated output* is a 19-point representation of
+the stored field; the stored field itself is complete (the SH axis), and θ=0 is a node
+of the 19-point grid, so the peak value is reproduced exactly and only the shape
+between the 10° nodes is at stake. The in-code comment says the constraint
 (`za_inc == za_sca`, ARTS convention) "could be replaced by two (independent) input
 parameters" — a reader change, not a database change.
 
 ### A — what the 19-point grid costs
+
+*Original (superseded) numbers, kept for provenance* — normalised per table, and the
+`g` columns are a TRO-only consumer:
 
 | cell | g truth | quad-only (19) | trunc-only (ntrunc) | trunc+19 | consumer `err_full` | consumer `err_peak` |
 |---|---|---|---|---|---|---|
@@ -1985,17 +2025,36 @@ parameters" — a reader change, not a database change.
 | x=5 edge | 0.88195 | 0.87241 (−1.1 %) | 0.88196 (0.0 %) | 0.87243 (−1.1 %) | 0.1022 | 0.0805 |
 | x=5 face | 0.36511 | 0.35942 (−1.6 %) | 0.36511 (0.0 %) | 0.35916 (−1.6 %) | 0.2525 | 0.1479 |
 
+**A′ — corrected, self-consistent metric** (`analysis/phase9c19_reader_check.py` →
+`phase9c19_reader_check.json`). Both fields are normalised by the *native*
+integral, so `err_*` is a pure shape error and the table's own trapezoidal integral is
+reported separately. The first two rows come from the delivered SSDB files via the
+consumer's own `create_regular_representation` (16 × 1 × 19 × 861 coefficients —
+the axis capped to ntrunc 40 by the Phase-8 export rule), the
+last three from the Phase-9A dumps:
+
+| cell | source | ntrunc eff (cap) | p(0) ratio | `err_peak` (θ ≤ 40°) | `err_full` | table ∫ |
+|---|---|---|---|---|---|---|
+| x=0.09 HongPlate 886 GHz | stored product | 2 (40) | 1.0000 | 0.001–0.006 | 0.003–0.015 | +0.1 … +1.4 % |
+| x=0.19 Liu 886 GHz | stored product | 3 (45) | 1.0000 | 0.001–0.006 | 0.003–0.012 | +0.1 … +1.1 % |
+| x=2 face | Phase-9A dump | 10 | 1.0000 | 0.029 | 0.032 | +2.4 % |
+| x=5 edge | Phase-9A dump | 129 | 1.0000 | 0.102 | 0.102 | +6.2 % |
+| x=5 face | Phase-9A dump | 25 | 1.0000 | 0.249 | 0.249 | +16.8 % |
+
 * `trunc-only` is exactly the truth: an SH band-limit preserves every moment
   ℓ ≤ ntrunc, so g is **not** a truncation casualty (residual 1.4e-5 = the numerical
   floor of the Gauss–Legendre projection). The whole g error is quadrature.
-* `g` itself suffers only 0.6–1.6 % — pure quadrature loss (the SH low-pass moves it
-  by < 0.02 %), which is why this defect has gone unnoticed next to the 25 % shape error.
-* The **shape** is what breaks: the consumer's phase matrix carries
-  `err_full` 0.03–0.25 and `err_peak` 0.03–0.15, i.e. **6–50× the production
-  tolerance of 0.005**, purely from resampling. 10° spacing against a peak whose
-  half-width is ~18° at x=5 (and ~9° at x=10) cannot do better; the loss grows with x.
+* **p(0) is untouched in every row.** θ=0 is a node of both the native and the
+  19-point grid, so the interpolator reproduces the peak value exactly — "the peak is
+  thrown away" was never true. What degrades is the lobe *shape between* the 10° nodes
+  and the table's own integral, both growing with x because the lobe narrows
+  (half-width ~1/x rad: ~600° at x=0.1, 11° at x=5).
+* Therefore the cost is a **high-x** effect: negligible at 9D's cells (x ≤ 0.9, where
+  the phase function is nearly isotropic, ntrunc 2–3), material for the backlog's
+  886 GHz cells (x 1.8–9.7, most above 2).
 * Fixing the consumer grid to ≥ 2·ntrunc+2 (or decoupling `za_sca` from `za_inc`)
-  recovers essentially all of it at **zero storage cost**.
+  recovers the shape at **zero storage cost** — but it is a change on the ARTS side,
+  not a database or pipeline change.
 
 ### B — tabulation vs SH at equal accuracy
 
@@ -2057,12 +2116,14 @@ Three results, in order of importance:
 
 The premise that motivated the format discussion — "the SSDB cannot represent the
 forward peak, so change the format" — is **refuted**: the format already stores it
-(the SH tail is there, up to ntrunc 25/129 at production tolerance) and the damage is
-done at read time by the 19-point resampling. So:
+(the SH tail is there, up to ntrunc 25/129 at production tolerance). The only loss sits
+in the consumer's optional conversion to a 19-point table. So:
 
-* **R1 (recommended, no format change, no storage change):** fix the consumer grid —
-  independent `za_sca`/`aa_sca` in the ARO reader, synthesis at ≥ 2·ntrunc+2. Gains
-  factor 6–50 in peak accuracy; needs ARTS/`assp.py` (and `rttov.assp2g`) work only.
+* **R1 (optional consumer refactor, no format change, no storage change):** independent
+  `za_sca`/`aa_sca` in the ARO reader, synthesis at ≥ 2·ntrunc+2. It recovers the lobe
+  *shape* between the 10° nodes — worth doing if the high-x ARO cells (x ≳ 2, most of
+  the 886 GHz backlog) are consumed through `assp.py`'s tabulated path; pointless for
+  x ≲ 1. Needs ARTS/`assp.py` work only; the peak *value* needs nothing.
 * **R2 (tabulate instead of SH): withdrawn as a storage strategy.** At equal accuracy
   it costs 4–90× more numbers on the bulk of the size grid; its best case is ~1–2×
   count / ~2–4× bytes on the extreme-bandwidth cells, at the price of the spectral
@@ -2077,8 +2138,10 @@ done at read time by the 19-point resampling. So:
 * Three **single-orientation** cells (the Phase-9A dumps), one frequency (887 GHz),
   T = 230 K. The ARO product field is an α/γ average over hundreds of orientations,
   which is smoother; both budgets shrink, so the *ratio* is the transferable quantity,
-  not the absolute node counts. A production-scale check needs the vertex store (e.g.
-  `phase6_hp_sym`), not new solves.
+  not the absolute node counts. A′ now anchors the low-x end directly on the delivered
+  products (x=0.09/0.19); the dump rows are the high-x upper bound, not a measurement of
+  the averaged product. A production-scale high-x check needs a computed x ≳ 2 store
+  (not present locally) or new solves.
 * `PEAK_BAND = 40°` is generous at x=2 and correct-order at x=5; at x=10 the lobe is
   narrower and `err_peak` would be even more dominant, so the x=5 numbers are a lower
   bound on the interface loss.

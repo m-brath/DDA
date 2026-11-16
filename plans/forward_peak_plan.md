@@ -138,7 +138,16 @@ scripts, configs, exports, or baselines in 9A.
     order in g, ntrunc 6) **+ cross term** (1st order, ntrunc 18 ≈ full 25);
     a Mueller-level model must store the cross term, so the pre-square gain
     cannot be shipped. Report §9.6. Only Option 1 survives on the SSDB side.
-  - **9C-0b DONE (2026-11-14): the format is not the blocker — the reader grid is.**
+  - **9C-0b DONE (2026-11-14, ERRATA 2026-11-16 — read report §9.7 before quoting the
+    numbers below).** The section was originally headed "the reader grid is the
+    blocker". That framing was wrong: the 19 values are the *incidence* angles, the
+    scattering-angle dependence (and hence the forward peak) is stored in the SH
+    coefficient axis, and the reader's 19-point table reproduces p(0) exactly because
+    θ=0 is a node. The real, scoped cost is the lobe shape between the 10° nodes at
+    **high x** (0.001–0.015 at x=0.09/0.19; 0.03/0.10/0.25 at x=2/5). The original
+    "6–50×" numbers and the `g` columns (a TRO-only `assp2g` consumer) are superseded
+    by report §9.7 A′ / manual §1.9.9. Kept verbatim for provenance:
+    **the format is not the blocker.**
     `analysis/phase9c_gridrep.py` (Phase-9A dumps, no solves), three questions:
     **(A) grid:** the ARO reader synthesises the stored SH at
     `grid_size_theta = nza = len(za_inc) = 19` (`assp.py:446` →
@@ -161,8 +170,9 @@ scripts, configs, exports, or baselines in 9A.
     (float32 vs complex64) reaches 0.9 at lmax=90.
     Upper bound: ~1–2× count / ~2–4× bytes on ntrunc ≈ 130–180 cells,
     4–90× *worse* on the bulk — and it would trade away the Wigner-rotation algebra.
-    Conclusion: **R1 (fix the consumer grid, zero storage cost, 6–50× better peak) is
-    the only lever worth pulling; R2 withdrawn; R3 stays NO-GO.** Report §9.7,
+    Conclusion (corrected): **R1 (decouple za_sca from za_inc in the consumer, zero
+    storage cost, recovers the lobe *shape* for x ≳ 2) is the only lever worth
+    pulling, and it is optional; R2 withdrawn; R3 stays NO-GO.** Report §9.7,
     manual §1.9.9.
 - **9D gates:** round-trip |F+g−f| ≤ solver-noise plateau, ext identical to
   solver noise, end-to-end twins at Phase-8 parity, size-reduction report,
