@@ -219,15 +219,14 @@ reference patterns only.**
    2882 ten → 2782 six; x=0.19: 3656 → 3650 → 3598; ratio 1.038, gate G10). The tail above
    the M11 band is broadband (forward energy fraction
    0.47–0.68), **not** the forward peak. Provenance: the vertex store of the same runs
-   has `max_ntrunc` 23 (HongPlate) / 3 (Liu) — the band is made by the **export chain**,
-   not the solver: a smooth band-4 Mueller probe emerges at l≈10–20 from the pointwise
-   Stokes rotation (present with no resampling, grid 26 → band 25) and reaches the grid
-   band after θ-resampling + re-analysis (grid 48/90/181 → band 47/89/181, adding
-   ~1e-2‖M11‖ at l=40); probe/real M22 tail ratio 0.69/0.80 at l=10/20. Storage levers:
-   per-entry truncation at the 0.5 % criterion **4.73–4.77×** (both coefficient parts are
-   genuinely needed, |Im|/|Re| ≈ 0.4 in every stored product); a 10–20× cut needs a
-   representation change (store
-   scattering-frame Mueller, rotate consumer-side), not a truncation. **P2 (same dumps)**: the
+   has `max_ntrunc` 23 (HongPlate) / 3 (Liu) — the band is made **above** the solver by the
+   conversion: a smooth band-4 Mueller probe emerges at l≈10–20 from the pointwise
+   Stokes rotation (present with no resampling, grid 26 → band 25) and its l=40 level
+   *converges* as the analysis grid is refined (8.5e-3/9.7e-3/1.03e-2 at grid
+   48/90/181); probe/real M22 tail ratio 0.69/0.80 at l=10/20. Storage levers:
+   per-entry truncation at the 0.5 % criterion **4.73–4.77×** for the twelve band-limited
+   entries (both coefficient parts are genuinely needed, |Im|/|Re| ≈ 0.4 in every stored
+   product). **P2 (same dumps)**: the
    peak is compact only at high x — sinθ-weighted energy inside 10°: 0.07 (x=2 face) /
    0.46 (x=5 face) / 0.29 (x=5 edge); half-max width 7°/10° at x=5, while the x=2 profile
    never falls to half its forward value (median θ 79°) — so a δ-like descriptor is
@@ -237,6 +236,28 @@ reference patterns only.**
    (`sph.create_regular_representation`), not an ARTS format requirement — v2 can carry
    an independent `za_sca`. Report §9.9, manual §1.9.9 + gotcha #39; the M11 qualifier
    is now in manual §1.9.9, report §9.7 and the G5 label.
+   **9C-0e done (2026-11-17): the SSDB must store the ROTATED matrix, and the rotated matrix
+   has no spectral gap — "store the scattering-frame Mueller instead" is RETRACTED.**
+   `analysis/phase9c19_rotation_tail.py` → `.json` (G1–G6 PASS, no ADDA solves): `phaMat_data`
+   is by contract the laboratory scattering-plane polarisation basis (`definitions_for_netcdf.py`;
+   ARTS `PhaseMatrixData<Format::ARO>` / RTTOV `assp2g` consume exactly that). The producer's
+   pointwise Stokes rotation R(−Φ₂)·M·R(+Φ₁) is an SH **convolution** and Φ(n̂,k̂) is singular
+   at θ_scat = 0/180, so the rotated mixed elements follow a power law: per-l amplitude
+   ∝ l^−1.4, Parseval tail ∝ l^−1.1, from an input that is band 4. Cause separation: Wigner
+   `yrotate` alone is exactly band-preserving (2e-15); production ≡ grid-consistent ≡
+   interpolation-free conversion (2.0e-3‖M11‖ at l≤40, 22 % far tail) → the tail is NOT
+   resampling and NOT a solver artefact (9C-0d consequence 4 withdrawn). Product impact: the
+   export cap (margin=10 → 40/45) discards 1.85e-2·‖M11‖ of rotated M22 with real solve-side
+   input (3.7e-2 for the band-4 anchor); meeting eps_sphexp=5e-3 needs l≈136–142, meeting
+   eps_phase=1e-3 needs l≈320 — hence `mueller2phase_reexpand` always reports band = analysis
+   grid ("was 181" in the export logs). v2 consequence: per-entry bands mean **shorter** axes
+   for 12 entries and **longer** for M12/M21/M22/M33, plus a recorded discarded-tail-energy
+   per entry; the only band-preserving basis is the helicity/Wigner-D (spin-weighted)
+   expansion — band ~x but a different variable, unreadable by ARTS/RTTOV (research note).
+   Found on the way (latent, harmless at the measured ≤2e-3‖M11‖ level):
+   `mueller2phase_reexpand` tabulates the rotation angles on a uniform lat/lon grid (poles
+   included, φ=0/360 duplicated) while the field lives on a shtns Gauss grid — index-wise
+   0.755° off in θ, 0.986° in φ. Report §9.10, manual §1.9.10 + gotcha #40.
    **Phase 9D done (2026-11-15): the operational path is re-validated end-to-end and
    green — 192/192 checks.** `analysis/phase9d_revalidate.py` drives four layers
    (`--only {baseline,configs,export}`, `--config`, `--store`, `--reuse`) and writes

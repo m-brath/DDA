@@ -1408,16 +1408,18 @@ gotcha #39):
   `acf.scatgrid_ntrunc_cap(x, margin=export_sph_margin=10)` (§1.6.1). It is **not**
   padding — the mixed elements genuinely use it, and the tail is broad (forward energy
   fraction 0.47–0.68), not the forward peak.
-* The band is set by the **export conversion chain**, not by the solver: the vertex
-  store of the same runs stops at `max_ntrunc` = 23 (HongPlate) / 3 (Liu). The
-  pointwise Stokes rotation into the lab frame already spreads a smooth band-4 input to
-  $l\approx 10$–$20$; the subsequent linear $\theta$-resampling and re-analysis at the
-  grid band adds $l>25$ content ($\approx10^{-2}\|M_{11}\|$ at $l=40$) that is an
-  artifact of that resampling.
+* The band is made by the **polarisation-basis rotation**, not by the solver and not by the
+  resampling: the vertex store of the same runs stops at `max_ntrunc` = 23 (HongPlate) /
+  3 (Liu), and the pointwise Stokes rotation into the laboratory scattering-plane basis
+  turns even a deliberately smooth band-4 input into a power-law tail
+  ($\propto l^{-1.4}$ per-$l$ amplitude, §1.9.10). The conversion's linear
+  $\theta$-resampling contributes only $\le2\cdot10^{-3}\|M_{11}\|$ at $l\le40$ — measured
+  against an interpolation-free reference path, so the earlier "resampling artifact"
+  reading is retracted.
 * Consequence for storage: per-entry truncation at the production criterion is the only
-  lossless-in-purpose lever ($4.7\times$); a $10$–$20\times$ reduction needs a
-  representation change (store the scattering-frame Mueller matrix, rotate
-  consumer-side), not a truncation. The coefficients are genuinely complex
+  lossless-in-purpose lever ($4.7\times$) — **but only for twelve of the sixteen
+  entries**: M12/M21/M22/M33 are truncated *below* the band their own criterion asks for
+  (§1.9.10). The coefficients are genuinely complex
   ($|\mathrm{Im}|/|\mathrm{Re}|\approx0.4$ in every stored product), so neither part can
   be dropped.
 
@@ -1520,8 +1522,10 @@ peak + residual) stays NO-GO per §1.9.8. Report §9.7.
 **A v2 field list (recommendation, not implemented).** If the SSDB format is revised
 independently of the peak model, the measured items are: (i) an explicit `za_sca` axis
 (ARTS's ARO `PhaseMatrixData` already accepts independent `za_inc`/`za_scat` grids, so
-the equality is only a reader convention); (ii) a stored per-entry band `sph_ntrunc` with
-truncation at the production criterion, worth $4.7\times$; (iii) an element list of **ten**
+the equality is only a reader convention); (ii) a stored per-entry band `sph_ntrunc`, chosen
+at the production criterion — $4.7\times$ for the twelve band-limited entries, but for
+M12/M21/M22/M33 the delivered cap is *too short*, so v2 must carry a longer axis for them
+plus the discarded tail energy per entry (§1.9.10); (iii) an element list of **ten**
 (M11, M12, M13, M21, M22, M23, M31, M32, M33, M44) — M13/M23/M31/M32 sit at
 $0.6$–$1.2\times10^{-2}\|M_{11}\|$, so dropping them breaks the 0.5 % criterion, while the
 six fringe elements (M14, M24, M34, M41, M42, M43) are only $\le 1.2\times10^{-3}$
@@ -1532,9 +1536,47 @@ list is nearly a no-op ($2\,888\to2\,882$ at $x=0.09$); the textbook six-element
 0.22–0.45). Keep `phaMat_index` as the map; (iv) keep both
 coefficient parts ($|\mathrm{Im}|/|\mathrm{Re}|\approx0.4$ — the imaginary part is not
 zero); (v) a provenance block carrying `m11_band`, `matrix_band`, `solve_band`,
-`export_cap`, tolerances and the conversion-grid size. The real $10$–$20\times$ lever,
-storing the scattering-frame Mueller matrix and rotating consumer-side, is a separate
-proposal (report §9.9).
+`export_cap`, tolerances, the conversion-grid size and the per-entry discarded tail energy.
+
+### 1.9.10 The rotated phase matrix has no spectral gap (Phase 9C-0e)
+
+The database **must** store the rotated matrix: `phaMat_data` is defined in the *laboratory
+scattering-plane* polarisation basis (`definitions_for_netcdf.py`), and that is what ARTS
+(`PhaseMatrixData<Format::ARO>`) and RTTOV (`rttov.assp2g`) consume. The producer performs
+the basis change pointwise on the scattering sphere,
+$P(\hat n)=R(-\Phi_2)\,M(\hat n)\,R(+\Phi_1)$ (`rotater_mat`, $\cos2\Phi/\sin2\Phi$), and the
+angle field $\Phi(\hat n,\hat k)$ is singular wherever the scattering plane is undefined —
+at $\theta_{\mathrm{scat}}=0°$ and $180°$. Consequence, measured by
+`analysis/phase9c19_rotation_tail.py` (gates G1–G6 PASS, no ADDA solves; report §9.10):
+
+* The **coordinate** rotation is harmless: shtns `yrotate` by $\theta_{\mathrm{inc}}$ keeps
+  the band exactly (content above the input band $2\cdot10^{-15}$). The
+  **polarisation** rotation is a pointwise multiplication, i.e. an SH convolution, and it
+  generates a power law: per-$l$ amplitude $\propto l^{-1.4}$, Parseval tail
+  $\propto l^{-1.1}$, so going from an $l=40$ axis to $l=180$ cuts the discarded tail by
+  only $4.7\times$. Even a band-4 input has $1.1\cdot10^{-2}\|M_{11}\|$ at $l=40$.
+* Production, grid-consistent and interpolation-free conversions agree
+  ($2.0\cdot10^{-3}\|M_{11}\|$ for $l\le40$, 22 % in the far tail): the long axis is content
+  of the contractual product, not resampling residue and not a solver artefact.
+* How much the delivered cap discards (real solve-side input, rotated M22):
+  $6.7\cdot10^{-2}$ at $l=26$, $1.85\cdot10^{-2}$ at the delivered 40,
+  $1.24\cdot10^{-2}$ at 60, $8.2\cdot10^{-3}$ at 90, $3.7\cdot10^{-3}$ at 180,
+  $2.2\cdot10^{-3}$ at 250. Meeting $\varepsilon_{\mathrm{sphexp}}=5\cdot10^{-3}$ needs
+  $l\approx136$–142, meeting $\varepsilon_{\mathrm{phase}}=10^{-3}$ needs $l\approx320$ —
+  which is why `mueller2phase_reexpand` always reports its band as the analysis grid
+  ("was 181" in the export logs): its tolerance is unreachable, so the axis that ships is
+  the Phase-8 export cap, not a converged band.
+* "Store the particle Mueller matrix and rotate consumer-side" is **retracted** twice over:
+  it breaks the contract, and it is not a compression either — the consumer must rebuild
+  the same tail, and a pointwise polarisation rotation cannot be folded into a Wigner
+  rotation of stored coefficients. The only band-preserving basis change is the classical
+  helicity / generalised-spherical-function (Wigner-D, spin-weighted) expansion, band
+  $\sim x$, which is a *different variable* unreadable by today's consumers.
+* Latent defect found on the way (harmless at the measured level, worth fixing): the
+  rotation angles are tabulated on a uniform lat/lon grid including the poles and
+  duplicating $\phi=0/360$, while the field values live on a shtns Gauss grid — a mismatch
+  of up to $0.755°$ in $\theta$ and $0.986°$ in $\phi$; effect
+  $\le2\cdot10^{-3}\|M_{11}\|$ at $l\le40$ and 5–16 % in the far tail (gotcha #40).
 
 ---
 
@@ -1929,7 +1971,8 @@ casually; a new golden requires re-deriving the noise budget.
 | forward-peak convention anchor (Phase 9A) | `analysis/phase9_fwdmodel_scan.py` (G1), `phase9_results.json` | Mie triple-anchor ≤$5\cdot10^{-16}$; ADDA Cext vs analytic 0.23%/1.33% at dpl 70; calibration c=1.005/1.008 (cross-x dev 0.55%); far-field origin = scatterer center (0.000 lattice); port check ≤$7.4\cdot10^{-11}$ |
 | end-to-end operational re-validation (Phase 9D) | `analysis/phase9d_revalidate.py` → `phase9d_revalidate.json`, `_status.txt` | **192/192 PASS**: 6 golden cases bit-identical under 1.4.0; 4 ARO habits solved end-to-end (x = 0.09…0.87) with Cext within 1.03–1.14× the volume-equivalent Mie sphere and mirror fill fractions 0.276 / 0.525 / 1.0 / 1.0 vs the $1-2^{-k}$ law; TRO `-orient avg` Qext/Qabs ordered (Mie ratio 1.12) + 181-row mueller; SSDB export 38 files, `beta_0.9.1`, finite `phaMat`/`backMat` (report §9.8) |
 | 19-point tabulation cost, stored product (Phase 9C-0b errata) | `analysis/phase9c19_reader_check.py` → `phase9c19_reader_check.json` | G1–G5 PASS: p(0) reproduced to $5\cdot10^{-15}$; delivered x=0.09/0.19 cells `err_full` $\le0.0154$ (19-node table harmless at low x); loss grows with bandwidth ($0.032<0.102<0.249$); damage is shape, not peak value; M11 effective band 2 vs export-capped axis 40/45 (mixed elements fill the axis — §9.9) |
-| Band provenance of the stored SH axis (Phase 9C-0d) | `analysis/phase9c19_band_provenance.py` → `phase9c19_band_provenance.json` | G1–G10 PASS: M11 band 2, matrix band = axis (40/45); tail not forward-peaked (fwd 0.47–0.68); per-entry truncation $4.7\times$; solve-side store band 23/3; band-4 probe spreads to $l\approx10$–$20$ by the Stokes rotation, grid resampling adds the rest; peak concentration $\theta<10°$: 0.07 (x=2) vs 0.46 (x=5 face); coefficients genuinely complex, $|\mathrm{Im}|/|\mathrm{Re}|=0.36$–$0.41$ over 76 products; six-element compression above the 0.5 % target ($1.2\times10^{-2}\|M_{11}\|$ dropped) and redundant with per-entry bands (ratio 1.038) |
+| Band provenance of the stored SH axis (Phase 9C-0d) | `analysis/phase9c19_band_provenance.py` → `phase9c19_band_provenance.json` | G1–G10 PASS: M11 band 2, matrix band = axis (40/45); tail not forward-peaked (fwd 0.47–0.68); per-entry truncation $4.7\times$; solve-side store band 23/3; band-4 probe spreads to $l\approx10$–$20$ by the Stokes rotation, refining the grid converges the tail instead of removing it (§1.9.10); peak concentration $\theta<10°$: 0.07 (x=2) vs 0.46 (x=5 face); coefficients genuinely complex, $|\mathrm{Im}|/|\mathrm{Re}|=0.36$–$0.41$ over 76 products; six-element compression above the 0.5 % target ($1.2\times10^{-2}\|M_{11}\|$ dropped) and redundant with per-entry bands (ratio 1.038) |
+| Spectral gap of the rotated (contractual) phase matrix (Phase 9C-0e) | `analysis/phase9c19_rotation_tail.py` → `phase9c19_rotation_tail.json` | G1–G6 PASS: Wigner yrotate band-preserving ($2\cdot10^{-15}$); production ≡ grid-consistent ≡ interpolation-free ($2.0\cdot10^{-3}\|M_{11}\|$, $l\le40$) → tail is not resampling; algebraic decay $l^{-1.4}$ per-$l$ / $l^{-1.1}$ tail, axis 40→180 buys only $4.7\times$; delivered cap discards $1.85\cdot10^{-2}\|M_{11}\|$ (needs $l\approx140$ at 0.5 %, $l\approx320$ at 0.1 %); real solve-side input ≡ synthetic anchor |
 
 Harness lessons that produced *false* failures — remember them when writing new gates:
 auto dpl is **quantized** (a $10^{-8}$ $\lambda$ typo changes N_dipoles and breaks comparisons —
@@ -2132,7 +2175,8 @@ $\pi(D/2)^2$ in m² is off by $10^{12}$ while every array is perfectly finite �
 36. **The per-vertex temp cache carries NO solver provenance.** `acf.write_variables` stores only `mueller_sph`, `sph_l`/`sph_m`, `relerror`, `ext_mat`, `back_mat`, `back_mat_ring`, `max_len_coeffs`, `max_ntrunc` — no ADDA version, no binary path, no scat-grid parameters, no `eps`. `acf.read_data_from_netcdf` accepts such a file unconditionally (the *only* forced re-run is a missing `back_matrix`, i.e. a pre-Phase-6 store), so resuming a half-finished `<shape>_temp_data_vertex_*.nc` set under a different binary, scattering grid or tolerance **silently mixes vintages**, while `_overview_data.mat` records only the config in force during the last invocation. Consequence: when switching `ADDA_BINARY`/`ADDA_VERSION`, flipping `scatgrid_adaptive`, or changing `eps`, delete the run directory (or at least `<shape>_temp_data_*`) first — `analysis/phase9d_revalidate.py` does this deliberately. ADDA has no `-version` flag, but its log header `Generated by ADDA v.1.4.0` is parseable, which is how a runtime provenance guard would be built (report §9.8).
 37. **The TRO store label is the equivalent RADIUS under a `deq` (diameter) name, and TRO has no export script.** `adda_sub_control_randomorient.py` builds the folder name from `strings={'DEQ':req,...}` with `req = liste[1,idx]*1e6`, i.e. the volume-equivalent **radius**, while the ADDA call correctly uses `-eq_rad req` — the physics is right, the label is not. The ARO path (`adda_main_control.py`) labels the **diameter**, so `HongPlate_Id9_TOR_deq00005um_freq886.0GHz_T0190K.zip` is the D_veq = 10 µm cell: any inventory, cleanup glob or cross-comparison that parses these names is off by 2×. The SSDB export is unaffected (it reads D from the `.meta.mat`), but there is **no TRO export path at all** — `adda_process_aro_particles.py`/`rawdata2average` walk ARO stores with β/θ grids, so TRO results stop as a `<storage_path>.zip` (mueller + CrossSec + logs) and need their own exporter before publication. Also note the TRO `CrossSec` file written by `-orient avg` contains only `Cext/Qext/Cabs/Qabs` — ADDA never emits `Qsca` there; derive it as `Qext − Qabs` (report §9.8, F5).
 38. **The 19 in `phaMat_data_real` is the INCIDENCE grid, not a scattering-angle resolution limit (Phase-9C-0b retraction).** The variable's axes are `(phaMatElem, aa_inc, za_inc, sph_coeffs_scat)`: `za_inc`/`aa_inc` are *incoming* directions, and ALL outgoing-direction dependence — forward peak included — sits on the SH coefficient axis (per-cell export cap per §1.6.1: 40/45 slots at $x$=0.09/0.19; the **M11** effective band is 2 — the cap is filled by the mixed elements, see gotcha #39). The 19-point *scattering* grid exists only in `assp.py`'s conversion (`za_sca := za_inc`, ARTS convention) and interpolates the synthesised field down; p(0) survives to $5\cdot10^{-15}$ ($\theta=0$ is a node) and only the between-node lobe shape costs anything, growing with $x$ (§1.9.9). An early reading inverted this and a section erratum followed — read the axis labels before claiming anything about "database angular resolution" (report §9.7 errata, `analysis/phase9c19_reader_check.py`).
-39. **The SH band of the stored phase matrix is set by the lab-frame Stokes rotation, not by the phase function.** "The ARO field needs only band 2–3" is an **M11-only** fact: at the delivered 886 GHz cells M11 stops at $l=2$, but the Stokes-rotation-mixing elements (M12/M21/M22/M33) need $l=39$–$45$, i.e. the whole export-capped axis — so the 40/45 slots are content, not padding, and the tail is broadband (forward energy fraction 0.47–0.68), not the forward peak. The band is **not** produced by the solver either: the vertex store of the same runs has `max_ntrunc` = 23 (HongPlate_Id9) / 3 (LiuSectorSnowflake_Id3). A smooth band-4 Mueller input emerges from `mueller2phase_reexpand` already at $l\approx10$–$20$ (pointwise Stokes rotation) and reaches the grid band (181 at the production 181-point grid) after the linear $\theta$-resampling + re-analysis, which adds $\approx10^{-2}\|M_{11}\|$ at $l=40$ — an export artifact worth a producer-side fix. Storage: per-entry truncation at the 0.5 % criterion is $4.73$–$4.77\times$ (both coefficient parts are genuinely needed — $|\mathrm{Im}|/|\mathrm{Re}|\approx0.4$); a $10$–$20\times$ cut needs a representation change (store scattering-frame Mueller, rotate consumer-side), not a truncation. Element-count reduction is **not** an independent lever: M13/M23/M31/M32 sit at $0.6$–$1.2\times10^{-2}\|M_{11}\|$ (above the criterion), and the six fringe elements M14/M24/M34/M41/M42/M43, though only $\le1.2\times10^{-3}\|M_{11}\|$ (not zero), already fall to band 0 under per-entry banding, so dropping them changes the count by $<1\%$. Never quote a single number for "the band" without naming the element (report §9.9, `analysis/phase9c19_band_provenance.py`).
+39. **The SH band of the stored phase matrix is set by the lab-frame Stokes rotation, not by the phase function.** "The ARO field needs only band 2–3" is an **M11-only** fact: at the delivered 886 GHz cells M11 stops at $l=2$, but the Stokes-rotation-mixing elements (M12/M21/M22/M33) need $l=39$–$45$, i.e. the whole export-capped axis — so the 40/45 slots are content, not padding, and the tail is broadband (forward energy fraction 0.47–0.68), not the forward peak. The band is **not** produced by the solver either: the vertex store of the same runs has `max_ntrunc` = 23 (HongPlate_Id9) / 3 (LiuSectorSnowflake_Id3). A smooth band-4 Mueller input emerges from `mueller2phase_reexpand` already at $l\approx10$–$20$ (pointwise Stokes rotation) and its tail then **converges** with the analysis grid rather than vanishing — the rotation of the polarisation frame generates a power law, see gotcha #40 / §1.9.10; the earlier "resampling artifact" reading is retracted. Storage: per-entry truncation at the 0.5 % criterion is $4.73$–$4.77\times$ for the twelve band-limited entries (both coefficient parts are genuinely needed — $|\mathrm{Im}|/|\mathrm{Re}|\approx0.4$), while M12/M21/M22/M33 need a **longer** axis than the export cap. Element-count reduction is **not** an independent lever: M13/M23/M31/M32 sit at $0.6$–$1.2\times10^{-2}\|M_{11}\|$ (above the criterion), and the six fringe elements M14/M24/M34/M41/M42/M43, though only $\le1.2\times10^{-3}\|M_{11}\|$ (not zero), already fall to band 0 under per-entry banding, so dropping them changes the count by $<1\%$. Never quote a single number for "the band" without naming the element (report §9.9, `analysis/phase9c19_band_provenance.py`).
+40. **The laboratory scattering-plane basis has no spectral gap — the SH axis of the mixed elements is intrinsic, and today's cap truncates them.** The product must store the **rotated** phase matrix (SSDB/ARTS/RTTOV convention: laboratory scattering-plane polarisation basis); the producer's pointwise Stokes rotation $R(-\Phi_2)MR(+\Phi_1)$ is a *convolution* in SH space, and $\Phi(\hat n,\hat k)$ is singular at $\theta_{\mathrm{scat}}=0/180$ (the scattering plane is undefined there — the same singularity behind Brath et al.'s warning about the exact backscatter direction, §1.8/Phase 6). Measured (`analysis/phase9c19_rotation_tail.py`, report §9.10): per-$l$ amplitude $\propto l^{-1.4}$ and Parseval tail $\propto l^{-1.1}$ from a *band-4* input; interpolation-free reference ≡ production to $2.0\cdot10^{-3}\|M_{11}\|$ ($l\le40$); discarded tail $1.85\cdot10^{-2}\|M_{11}\|$ at the delivered $l=40$ cap, needing $l\approx136$–$142$ for 0.5 % and $l\approx320$ for 0.1 %. Do **not** "optimise" by storing the unrotated Mueller matrix: the consumer needs the same tail and cannot do the convolution. Related latent defect: in `mueller2phase_reexpand` the rotation angles are tabulated on a uniform lat/lon grid (183×365 for `grid_size=181`, poles included, $\phi=0/360$ duplicated) while the field values live on a shtns Gauss grid (182×365; both the k%5==0 and the off-diagonal branch land on that same Gauss grid), so index by index the angle is taken up to $0.755°$ off in $\theta$ and $0.986°$ off in $\phi$; effect measured at $\le2\cdot10^{-3}\|M_{11}\|$ for $l\le40$ and 5–16 % in the far tail — worth fixing for hygiene, not the source of the tail.
 
 # Appendix E — Baseline simulation results
 

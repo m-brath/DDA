@@ -2421,7 +2421,7 @@ tail is not forward-concentrated.  Its rms reaches 0.73–1.00 of the element's 
 M22/M33 at backscatter incidence — for those entries the high-l content is *most* of the
 field.  The forward peak is not what fills the axis.
 
-**(c) Where the content comes from — the export chain, not the solver.** The vertex store
+**(c) Where the content comes from — the polarisation-basis rotation, not the solver.** The vertex store
 of the same runs stops far below the exported axis: HongPlate_Id9 `max_ntrunc` = **23**
 (642 vertices), LiuSectorSnowflake_Id3 = **3** (162 vertices), versus 40/45 in the
 product.  A controlled probe pins the mechanism: feed `mueller2phase_reexpand` a
@@ -2437,12 +2437,13 @@ sweep the conversion grid:
 
 The delivered M22 spectrum at za_inc = 180° (8.7e-2 / 3.2e-2 / 1.1e-2) matches the probe
 to within 1.0–1.4×.  Two separable effects: (i) the **pointwise Stokes rotation into the
-lab frame** already spreads a band-4 input to l ≈ 10–20 at the 10⁻² level (present at
-grid 26, where no resampling happens) — real content of the stored representation;
-(ii) **linear θ-resampling from the band-limited Gauss grid plus re-analysis at the grid
-band** adds the l > solve-side-band tail (0 at grid 26, 1e-2 at grid 181) — an artifact of
-the conversion.  The M11 immunity (band 2 at every grid) is the signature: M11 is
-invariant under the Stokes rotation, the mixed elements are not.
+laboratory scattering-plane basis** already spreads a band-4 input to l ≈ 10–20 at the 10⁻²
+level (present at grid 26, where no resampling happens); (ii) refining the analysis grid does
+**not** make the tail disappear — it converges it (l = 40 level 8.5e-3 at grid 48, 9.7e-3 at
+90, 10.3e-3 at 181), i.e. the tail is content of the rotated field rather than an
+interpolation residue.  §9.10 separates these two possibilities with an
+interpolation-free reference.  The M11 immunity (band 2 at every grid) is the signature: M11
+is invariant under the Stokes rotation, the mixed elements are not.
 
 **(d) Storage levers** (coefficient counts per 19 incidences; both the real and the
 imaginary part are needed — |Im|/|Re| is 0.36–0.41 across all 76 stored ARO products,
@@ -2458,8 +2459,9 @@ imaginary part are needed — |Im|/|Re| is 0.36–0.41 across all 76 stored ARO 
 | per-entry @ 0.5 %, 6 elements | 2 782 | 3 598 | 4.81–4.95× |
 
 Per-entry truncation at the *production* criterion is the only lossless-in-purpose lever;
-it keeps everything the current pipeline itself considers significant, and it is dominated
-by exactly the three mixed elements (M21/M22/M33 keep almost the full axis).  The element
+it keeps everything the current pipeline itself considers significant, and the twelve
+band-limited entries carry it — the three strongest mixed elements (M21/M22/M33) keep the
+whole delivered axis because they are *not* converged there (§9.10).  The element
 list adds **< 4 %** once the bands are per entry (16/10/6 elements: 2 888 / 2 882 / 2 782
 at x=0.09 and 3 656 / 3 650 / 3 598 at x=0.19), because
 the six fringe elements already fall to band 0, i.e. one coefficient each; the 2.67× of
@@ -2493,24 +2495,31 @@ Option C (9C) stays conditional on x and is not a low-x product design.
    and for the peak content, and false for the matrix.  The 40/45-slot axis is not
    padding; the mixed elements genuinely carry that band.  The safety-margin wording in
    §9.7 and manual §1.9.9 must carry the M11 qualifier (done).
-2. **Storage cannot be cut 10–20× by truncation without a representation change.**  The
-   zero-risk lever is per-entry truncation at the production criterion (4.7×) — a format
-   change that ARTS's `PhaseMatrixData` does not require.  The coefficients are genuinely
-   complex (|Im|/|Re| ≈ 0.4), so dropping a part is not an option.  Nor is the element list
-   an independent lever: 1.60× at the untruncated axis, **< 1 %** once bands are per entry
-   (§9.9d, gate G10), and compressing to six would drop content above the tolerance (G9).
-3. **The big lever is the representation, and it is a producer/consumer change.**  The band
-   is the price of storing the *lab-frame phase matrix*: the pointwise Stokes rotation
-   mixes the matrix and spreads the band.  Storing the scattering-frame Mueller matrix
-   (physical band 2–6) and rotating consumer-side would remove it — the same algebra
-   `assp.py`/`sph.py` already perform — but that is a v2 format + reader change, not a
-   truncation.
-4. **The resampling part of the band is a fixable producer-side defect** worth a separate
-   item: the θ-interpolation + re-analysis at the grid band injects 10⁻² ‖M11‖ broadband
-   content into the mixed elements at low x (the probe's 0 → 1e-2 step at l = 40).  A
-   band-limited resampling (or rotating in coefficient space) would both reduce the
-   delivered band and remove that error; it should be prototyped and gated against the
-   Phase-8 export twin before any format discussion.
+2. **Storage cannot be cut 10–20× by truncation, and for four entries it has to grow.**  The
+   zero-risk lever is per-entry truncation at the production criterion (4.7× on the twelve
+   band-limited entries) — a format change that ARTS's `PhaseMatrixData` does not require.
+   The coefficients are genuinely complex (|Im|/|Re| ≈ 0.4), so dropping a part is not an
+   option.  Nor is the element list an independent lever: 1.60× at the untruncated axis,
+   **< 1 %** once bands are per entry (§9.9d, gate G10), and compressing to six would drop
+   content above the tolerance (G9).  M12/M21/M22/M33 are the opposite case — truncated
+   *below* their required band, see §9.10.
+3. **The band is the price of the contractual representation, and it cannot be moved to the
+   consumer.**  The SSDB/ARTS phase matrix is defined in the *laboratory scattering-plane*
+   polarisation basis (`definitions_for_netcdf.py`: "laboratory scattering-plane basis of
+   the incidence direction"), and that rotated field is what a consumer (ARTS
+   `PhaseMatrixData<Format::ARO>`, RTTOV via `rttov.assp2g`) must be handed.  The band
+   inflation is produced by the pointwise Stokes rotation `R(−Φ₂)·M·R(+Φ₁)`; storing the
+   pre-rotation (k-attached) Mueller matrix instead would not compress the *delivered*
+   information, because the consumer would have to rebuild the same power-law tail — a
+   pointwise polarisation rotation is an SH **convolution**, not a band-preserving Wigner
+   rotation.  Retracted (see §9.10 for the measurement and for the only representation that
+   is actually band-preserving).
+4. **Not a resampling defect.**  The θ-interpolation + re-analysis is *not* what puts the
+   mixed elements at l ≫ solve band: the interpolation-free reference reproduces the
+   production spectrum (max coefficient difference 2.0e-3 ‖M11‖ for l ≤ 40, 22 % in the far
+   tail), and the l = 40 level converges as the grid is refined.  A cleaner conversion is
+   worth having (see §9.10 gotcha: the rotation angles are tabulated on a grid the field
+   does not live on), but it does not buy storage.
 
 ### Recommended v2 field list
 
@@ -2527,11 +2536,14 @@ metadata, storage}** and every number below is measured, not estimated.
    format change is safe and the SH coefficient axis needs **no new storage** — it is a
    metadata axis plus a reader refactor.
 2. **Per-entry band.**  Store `sph_ntrunc(phaMatElem)` (0-D per element; max over
-   incidence) and truncate at the production criterion.  Measured gain at 0.5 %:
-   **4.73–4.77×** (2 888 / 3 656 vs 13 776 / 17 296 coefficients), dominated by
-   M21/M22/M33 which keep almost the full axis.  The band must be stored, not inferred
-   from the array length, because the per-entry bands differ by a factor of ~20 (M11 2,
-   M21 40).
+   incidence) instead of one axis for all 16, chosen per entry at the production criterion.
+   For twelve elements this is a saving (M11 band 2, M23/M31/M32 band 3–7, the six fringe
+   elements band 0): measured 4.73–4.77× coefficient gain (2 888 / 3 656 vs
+   13 776 / 17 296).  For **M12/M21/M22/M33 it is the opposite** — those four are
+   *under*-resolved at today's export cap (§9.10: a 0.5 % tail needs l ≈ 140, not 40/45),
+   so v2 must carry a **larger** axis for them, set by an explicit accuracy target, plus the
+   discarded tail energy per element.  The band must be stored, not inferred from the array
+   length, because the per-entry bands differ by two orders of magnitude (M11 2, M21 ≥ 40).
 3. **Element list — ten, not six.**  Drop the six fringe elements (M14, M24, M34, M41,
    M42, M43; ≤ 1.2 × 10⁻³ of ‖M11‖) → **1.60×** on the full axis, and effectively none
    once item 2 is in place (2 888 → 2 882 coefficients, < 1 %), because those elements
@@ -2546,23 +2558,120 @@ metadata, storage}** and every number below is measured, not estimated.
    `solve_band` (the vertex store's `max_ntrunc`, 23/3 here — not the export cap),
    `export_cap`, `eps_sph`, `eps_phase`, `truncation_criterion`, the actual `za_sca`
    grid, and the conversion-grid size.  Without `solve_band` a consumer cannot tell how
-   much of the delivered band is physical and how much is the resampling artifact of
-   consequence 4.
-6. **Not recommended for v2.0, but the real 10–20× lever:** store the
-   *scattering-frame* Mueller matrix (physical band 2–6) and apply the Stokes/Wigner
-   rotation consumer-side — exactly the algebra `assp.py`/`sph.py` already perform.  It
-   removes the band inflation at its source, but rewrites the producer *and* the reader
-   and would have to be gated against the Phase-8 export twin, so it belongs to a
-   separate proposal, not to the v2 field list.
+   much of the delivered band is the particle and how much is the polarisation-basis
+   rotation of §9.10; per element it should also carry the **tail energy discarded at the
+   delivered axis**, which is the honest accuracy statement for the mixed elements.
+6. **Retracted — "store the scattering-frame Mueller matrix, rotate consumer-side".**  The
+   database must deliver the *rotated* matrix: the SSDB format defines the laboratory
+   scattering-plane basis and both consumers (ARTS `PhaseMatrixData`, RTTOV `assp2g`) read
+   that.  The move would not even compress the delivered information — the consumer has to
+   rebuild the same power-law tail, and a pointwise polarisation rotation is an SH
+   **convolution**, not a band-preserving Wigner rotation.  The only genuinely
+   band-preserving basis change is the classical helicity / generalised-spherical-function
+   (Wigner-D, spin-weighted) representation, which is band ~ x but is a *different variable*
+   that neither ARTS nor RTTOV can read today.  Research note, not a v2 storage lever
+   (§9.10).
 
 Gates: G1 M11 band ≤ 3 (both cells, 0.5 %); G2 matrix band ≥ axis − 5; G3 per-entry gain
 ≥ 4×; G4 tail forward fraction < 0.8; G5 probe reproduces the delivered M22 tail within
-3× (0.69/0.80 at l = 10/20); G6 output band grows by > 5 when the conversion grid is
-refined (25 → 181); G7 peak concentrated at x=5 (≥ 40 % within 10°) but not at x=2
+3× (0.69/0.80 at l = 10/20); G6 the output band follows the analysis grid (25 → 181) while
+the l = 40 content *converges* (8.5e-3 / 9.7e-3 / 1.0e-2 at grid 48/90/181); G7 peak concentrated at x=5 (≥ 40 % within 10°) but not at x=2
 (0.46 vs 0.07); G8 |Im|/|Re| > 0.1 for every stored product (0.36–0.41 over 76);
 G9 the six-element compression exceeds the 0.5 % target (largest excluded element
 1.2e-2 ‖M11‖); G10 the element-count reduction is redundant once bands are per entry
 (16/6 per-entry ratio 1.038).  All PASS.
+
+## 9.10 9C-0e: the rotated phase matrix has no spectral gap — the long axis is the price of the contractual basis (2026-11-17)
+
+Prompt: the SSDB must store the **rotated** data.  `phaMat_data` is defined in the
+*laboratory scattering-plane* polarisation basis (`definitions_for_netcdf.py`: "input
+polarization basis is the laboratory scattering-plane basis of the incidence direction"),
+that is what the published database carries, and the consumers (ARTS
+`PhaseMatrixData<Format::ARO>`, RTTOV through `rttov.assp2g`) cannot be handed the particle
+Mueller matrix and asked to rotate.  §9.9 consequence 3 and v2 item 6 therefore have to be
+tested, not assumed: **is the long axis of M12/M21/M22/M33 something the producer could
+avoid, or is it content of the product itself?**
+
+`analysis/phase9c19_rotation_tail.py` → `phase9c19_rotation_tail.json` (gates G1–G6 PASS,
+**no ADDA solves**) answers it by running the conversion of one and the same input Mueller
+matrix through four paths:
+
+| path | what it is | band | M22 at l=40 | tail beyond l=40 |
+|---|---|---|---|---|
+| **P** | production `mueller2phase_reexpand` (grid 181, eps_phase 1e-3) | 181 | 1.03e-2 | 3.72e-2 |
+| **P′** | production core `mueller2phase_core`, but the rotation angles *and* the resampling target on the Gauss grid the field actually lives on | 181 | 1.06e-2 | 3.63e-2 |
+| **C** | interpolation-free reference: synthesise on a 360×721 Gauss grid (ntrunc 359, nphi > 2·ntrunc so no aliasing), rotate pointwise there, analyse there | 359 | 1.05e-2 | 3.65e-2 |
+| **C0** | C without the Φ rotation (Wigner `yrotate` only) | 4 | 2.1e-16 | 1.7e-14 |
+
+Input for the table: deliberately smooth, *band 4* (M11 = Y₀₀ + 0.3 Y₂₀, M22 = 0.5 Y₄₀),
+za_inc = 90°.  Amplitudes are Parseval per-l norms divided by ‖M11‖.
+
+**(a) The rotation is the generator, and it is not band-preserving.**  The coordinate
+rotation (`acf`/shtns `yrotate` by θ_inc, P/C0) leaves the band exactly at 4 — noise level
+1.7e-14.  The **polarisation** rotation `R(−Φ₂)·M·R(+Φ₁)` (`rotater_mat`, cos 2Φ / sin 2Φ)
+is a *pointwise* multiplication on the sphere, i.e. an SH convolution, and the angle field
+Φ(n̂, k̂) is singular wherever the scattering plane is undefined — at θ_scat = 0° and 180°.
+The result is a power law, not a band: per-l amplitude ∝ l^−1.41, Parseval tail ∝ l^−1.08,
+and going from an l = 40 axis to an l = 180 axis cuts the discarded tail by only a factor
+4.7.  This is the same singularity that makes the SH route unreliable at the exact
+backscatter direction (Brath et al. 2020; the reason Phase 6 stores `backMat` separately).
+
+**(b) It is not resampling, and not a grid bug.**  P, P′ and C agree: max coefficient
+difference 2.0e-3 ‖M11‖ for l ≤ 40, 22 % relative in the far tail (l = 60…180); the l = 40
+level *converges* with the grid (9C-0d probe: 8.5e-3 at grid 48, 9.7e-3 at 90, 10.3e-3 at
+181).  The §9.9 claim that the θ-interpolation injects the tail is therefore retracted —
+consequence 4 of §9.9 is withdrawn.  (A latent defect *was* found on the way, see (e).)
+
+**(c) The tail is essentially incidence-independent and habit-independent.**  za_inc =
+0/30/90/135/180 give tail(l>40) = 3.44/3.44/3.65/3.71/3.44e-2; feeding the **real**
+solve-side expansion of a vertex of the two audited cells instead of the synthetic input
+gives 1.85e-2 (HongPlate, band-23 store) and 1.76e-2 (Liu, band-3 store) — same order, so
+the geometric tail dominates.
+
+**(d) Consequence for the product: today's axis is an active truncation of the polarisation
+mixing, and the honest axis is bigger.**  Parseval tail of the rotated M22 discarded by an
+axis L (fraction of ‖M11‖), real-cell input:
+
+| axis L | 26 | 40 (delivered) | 45 (delivered) | 60 | 90 | 130 | 180 | 250 |
+|---|---|---|---|---|---|---|---|---|
+| tail | 6.7e-2 | 1.85e-2 | 1.69e-2 | 1.24e-2 | 8.2e-3 | 5.5e-3 | 3.7e-3 | 2.2e-3 |
+
+i.e. the `export_sph_margin = 10` cap (40/45 at x = 0.09/0.19) truncates the mixed elements
+**3–4× above** eps_sphexp = 5e-3 and ~18× above eps_phase = 1e-3; the axis that *meets*
+5e-3 is l ≈ 136–142 and the one that meets 1e-3 is l ≈ 322–326.  That is also why
+`mueller2phase_reexpand` reports "was 181" in every export log: its own eps_phase is
+unreachable within the analysis grid, and `max_ntrunc_common` is therefore the grid, not a
+converged band.  The v2 storage decision is consequently *not* "truncate harder" for these
+four entries; it is "pick the accuracy target explicitly, record the discarded tail energy,
+and give the mixed elements a longer axis than the other twelve".
+
+**(e) Latent defect found on the way (not the cause of anything measured).**  In
+`mueller2phase_reexpand` the rotation angles are tabulated on a *uniform* lat/lon grid
+(`np.linspace(0,180,grid+1)`, `np.linspace(0,360,2*grid+1)` — poles included, φ = 0/360
+duplicated), while the field values they are applied to live on a shtns **Gauss** grid
+(`x_fine.lats`, 182 × 365 after the odd→even grid bump; the diagonal k%5 == 0 branch and the
+off-diagonal branch do land on the same Gauss grid).  Index by index the two grids are off by
+up to 0.755° in θ and 0.986° in φ.  Measured effect: P vs P′ differ by 2.0e-3 ‖M11‖
+(l ≤ 40) and by 5–16 % in the far tail (l = 60…180) — real, but far below the geometric
+tail of (a).  Worth
+fixing for hygiene (one grid for angles and field, `endpoint=False` for the φ ring), not
+worth gating a format discussion on.
+
+**(f) Why "store it unrotated" is off the table twice over.**  Format: the contract is the
+rotated matrix.  Information: the consumer needs the same l ≈ 10²–10³ tail regardless of
+which side applies the rotation, and a pointwise Stokes rotation cannot be folded into a
+Wigner rotation of the stored coefficients.  The only representation that is actually
+band-preserving is the classical helicity / generalised-spherical-function (Wigner-D,
+spin-weighted) expansion of the scattering matrix — band ~ x, no polarisation-frame
+singularity — but that is a *different variable*, unreadable by ARTS and RTTOV today, and it
+would have to be added alongside, not instead of, `phaMat_data`.  Kept as a research note.
+
+Gate table (all PASS): G1 Wigner `yrotate` alone is band-preserving (content above the input
+band ≤ 2.2e-15); G2 P ≡ P′ ≡ C (2.0e-3 ‖M11‖ at l ≤ 40, 22 % far tail); G3 algebraic decay
+(per-l l^−1.41, tail l^−1.08, axis 40→180 buys only 4.7×); G4 cap is an active truncation
+(tail 3.65e-2 ≫ 1e-3); G5 real solve-side input gives the same tail level as the synthetic
+anchor (1.85e-2 / 1.76e-2 vs 3.65e-2); G6 delivered axis = export cap with the 0.5 %
+criterion unmet there (40 → needs 142; 45 → needs 136).
 
 ---
 

@@ -747,9 +747,9 @@
    "detail": "probe/real at l=10,20: 0.69, 0.80"
   },
   {
-   "name": "G6 band above the input grid is added by the export resampling",
+   "name": "G6 conversion output band follows the analysis grid (axis is a format choice); the content above the input band is converged rotation content, not interpolation junk",
    "pass": true,
-   "detail": "output band 181 at grid 181 vs 25 at grid 26"
+   "detail": "output band 181 at grid 181 vs 25 at grid 26 ; l=40 level grid 48/90/181 = 8.5e-03 9.7e-03 1.0e-02 (converging, not vanishing)"
   },
   {
    "name": "G7 M11 peak concentrated at x=5 (>=40% within 10 deg) but not at x=2",
