@@ -2029,14 +2029,15 @@ parameters" — a reader change, not a database change.
 `phase9c19_reader_check.json`). Both fields are normalised by the *native*
 integral, so `err_*` is a pure shape error and the table's own trapezoidal integral is
 reported separately. The first two rows come from the delivered SSDB files via the
-consumer's own `create_regular_representation` (16 × 1 × 19 × 861 coefficients —
-the axis capped to ntrunc 40 by the Phase-8 export rule), the
+consumer's own `create_regular_representation` (16 × 1 × 19 × 861 and × 1081
+coefficients — the axis padded/capped per cell by the Phase-8 export rule to
+ntrunc 40 / 45, while the *effective* band that carries the peak is 2–3), the
 last three from the Phase-9A dumps:
 
 | cell | source | ntrunc eff (cap) | p(0) ratio | `err_peak` (θ ≤ 40°) | `err_full` | table ∫ |
 |---|---|---|---|---|---|---|
 | x=0.09 HongPlate 886 GHz | stored product | 2 (40) | 1.0000 | 0.001–0.006 | 0.003–0.015 | +0.1 … +1.4 % |
-| x=0.19 Liu 886 GHz | stored product | 3 (45) | 1.0000 | 0.001–0.006 | 0.003–0.012 | +0.1 … +1.1 % |
+| x=0.19 Liu 886 GHz | stored product | 2–3 (45) | 1.0000 | 0.001–0.006 | 0.003–0.012 | +0.1 … +1.1 % |
 | x=2 face | Phase-9A dump | 10 | 1.0000 | 0.029 | 0.032 | +2.4 % |
 | x=5 edge | Phase-9A dump | 129 | 1.0000 | 0.102 | 0.102 | +6.2 % |
 | x=5 face | Phase-9A dump | 25 | 1.0000 | 0.249 | 0.249 | +16.8 % |

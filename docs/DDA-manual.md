@@ -1417,7 +1417,7 @@ spacing:
 | cell | source | $n_{\text{trunc}}$ eff (cap) | $p(0)$ ratio | `err_peak` (θ ≤ 40°) | `err_full` | table $\int$ |
 |---|---|---|---|---|---|---|
 | $x=0.09$ HongPlate 886 GHz | stored SSDB file | 2 (40) | 1.0000 | 0.001–0.006 | 0.003–0.015 | +0.1 … +1.4 % |
-| $x=0.19$ Liu 886 GHz | stored SSDB file | 3 (45) | 1.0000 | 0.001–0.006 | 0.003–0.012 | +0.1 … +1.1 % |
+| $x=0.19$ Liu 886 GHz | stored SSDB file | 2–3 (45) | 1.0000 | 0.001–0.006 | 0.003–0.012 | +0.1 … +1.1 % |
 | $x=2$ face | Phase-9A dump | 10 | 1.0000 | 0.029 | 0.032 | +2.4 % |
 | $x=5$ edge | Phase-9A dump | 129 | 1.0000 | 0.102 | 0.102 | +6.2 % |
 | $x=5$ face | Phase-9A dump | 25 | 1.0000 | 0.249 | 0.249 | +16.8 % |

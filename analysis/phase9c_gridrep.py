@@ -77,7 +77,16 @@ CELLMAP = {
     'HP_x5_edge': 'HongPlate_Id9_x5_edge',
 }
 
-RESULTS = {"checks": [], "cells": []}
+RESULTS = {"checks": [], "cells": [],
+           "errata_2026_11_16": (
+               "The 'consumer' err_full/err_peak numbers in this file are SUPERSEDED. "
+               "The 19 za_inc values are the INCIDENCE grid; the scattering-angle "
+               "dependence (and the forward peak) is stored in the SH coefficient axis, "
+               "and the reader's 19-node table reproduces p(0) exactly (theta=0 is a "
+               "node). The residual cost is the lobe shape between the 10-degree nodes "
+               "at high x. Corrected, end-to-end numbers on the delivered products: "
+               "analysis/phase9c19_reader_check.py -> phase9c19_reader_check.json; "
+               "see report section 9.7 A' and manual section 1.9.9.")}
 VERBOSE = False
 
 
