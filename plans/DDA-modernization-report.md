@@ -1956,10 +1956,10 @@ place.
 > 1. **19 is the incidence grid, not the scattering grid.** `phaMat_data_real` is
 >    `(phaMatElem, aa_inc, za_inc, sph_coeffs_scat)`; the outgoing (scattering-angle)
 >    dependence is the SH coefficient axis, stored at the cell's own band limit
->    (measured effective band: 2 at x=0.09, 3 at x=0.19 — no M11 coefficient above
->    those l exceeds 1e-3 of the l=0 term; the axis itself is capped per cell at
->    ntrunc 40/45 by the Phase-8 export rule `10·(x+4x^(1/3)+2)`, a large safety
->    margin; 25/129 at the x=5 face/edge dumps).
+>    (measured **M11** effective band: 2 at x=0.09, 3 at x=0.19 — no M11 coefficient
+>    above those l exceeds 1e-3 of the l=0 term; the axis itself is capped per cell at
+>    ntrunc 40/45 by the Phase-8 export rule `10·(x+4x^(1/3)+2)`, which the *mixed*
+>    matrix elements genuinely use — §9.9; 25/129 at the x=5 face/edge dumps).
 >    The forward peak is a feature of that dependence (Brath et al. 2020, Figs. 9–10)
 >    and is in the file. Nothing about the database caps the scattering-angle
 >    resolution at 19.
@@ -1977,7 +1977,8 @@ place.
 > numbers; they are superseded by A′, which is reproduced by
 > `analysis/phase9c19_reader_check.py` → `phase9c19_reader_check.json` (gates G1–G5,
 > all PASS: p(0) to 5e-15; delivered-cell err_full ≤ 0.0154; loss monotone in bandwidth;
-> damage is shape not peak; effective band 2–3 vs export-capped axis 40/45).
+> damage is shape not peak; M11 effective band 2 vs export-capped axis 40/45, which the
+> mixed elements fill — §9.9).
 > Harness note for the record: that checker had two defects on first run —
 > `create_regular_representation` returns **three** values (mat, theta_s, phi_s; the
 > script unpacked two) and G4's comparison was written inverted (`worst > 1e-6` where
@@ -2031,10 +2032,11 @@ integral, so `err_*` is a pure shape error and the table's own trapezoidal integ
 reported separately. The first two rows come from the delivered SSDB files via the
 consumer's own `create_regular_representation` (16 × 1 × 19 × 861 and × 1081
 coefficients — the axis padded/capped per cell by the Phase-8 export rule to
-ntrunc 40 / 45, while the *effective* band that carries the peak is 2–3), the
+ntrunc 40 / 45, while the *M11* effective band that carries the peak is 2; the mixed
+elements fill that axis, see §9.9), the
 last three from the Phase-9A dumps:
 
-| cell | source | ntrunc eff (cap) | p(0) ratio | `err_peak` (θ ≤ 40°) | `err_full` | table ∫ |
+| cell | source | ntrunc eff, M11 (axis) | p(0) ratio | `err_peak` (θ ≤ 40°) | `err_full` | table ∫ |
 |---|---|---|---|---|---|---|
 | x=0.09 HongPlate 886 GHz | stored product | 2 (40) | 1.0000 | 0.001–0.006 | 0.003–0.015 | +0.1 … +1.4 % |
 | x=0.19 Liu 886 GHz | stored product | 2–3 (45) | 1.0000 | 0.001–0.006 | 0.003–0.012 | +0.1 … +1.1 % |
@@ -2051,7 +2053,7 @@ last three from the Phase-9A dumps:
   and the table's own integral, both growing with x because the lobe narrows
   (half-width ~1/x rad: ~600° at x=0.1, 11° at x=5).
 * Therefore the cost is a **high-x** effect: negligible at 9D's cells (x ≤ 0.9, where
-  the phase function is nearly isotropic, ntrunc 2–3), material for the backlog's
+  the phase function is nearly isotropic, M11 band 2–3), material for the backlog's
   886 GHz cells (x 1.8–9.7, most above 2).
 * Fixing the consumer grid to ≥ 2·ntrunc+2 (or decoupling `za_sca` from `za_inc`)
   recovers the shape at **zero storage cost** — but it is a change on the ARTS side,
@@ -2379,6 +2381,169 @@ Derived from the above; independent of the layer results.
    therefore needs its own export path before it can be published; the smoke cell proves
    only that the solver side is healthy (`Qext` 1.675e-03, `Qabs` 1.638e-03, mueller on the
    181-point θ grid, Mie ratio 1.119).
+
+## 9.9 9C-0d: band provenance — what actually fills the coefficient axis (2026-11-17)
+
+The 9C-0b errata (§9.7) says two true but easily conflated things: the scattering-angle
+dependence *is* stored, and at the delivered cells the M11 band is only 2–3.  The second
+number is an **M11-only** statement.  This audit (`analysis/phase9c19_band_provenance.py`
+→ `phase9c19_band_provenance.json`, gates G1–G8 PASS, **no ADDA solves**) answers which
+element/incidence really sets `phaMat_data_real`'s axis, and where that content comes from.
+
+**Method.** For a real field in orthonormal spherical harmonics the shtns m ≥ 0 storage
+satisfies ‖f‖² = |c₀₀|² + 2 Σ_{m>0} |c_lm|², so the residual of a truncation at l_max is
+exactly the tail Σ_{l>l_max} w_l |c_lm|² — the quantity `sph_expansion` drives below its
+tolerance, at the production absolute scale ε_m = 0.005 ‖M11‖ (full-eps rule, §9.2).
+Parseval makes the audit exact and cheap; synthesis is needed only for the angular tagging.
+
+**(a) Which elements set the band** (delivered 886 GHz products, tail ≤ 0.5 % ‖M11‖):
+
+| cell | axis (cap) | M11 | matrix (max) | elements at the cap |
+|---|---|---|---|---|
+| x=0.09 HongPlate | 40 (861) | **2** | **40** | M21 40, M22 40, M33 39 |
+| x=0.19 Liu | 45 (1081) | **2** | **45** | M21 44, M22 44, M33 45 |
+
+The binding entries are the off-diagonals that **mix under the Stokes rotation**
+(M12/M21/M22/M33); M11 and M44 are band ≤ 2, M14/M24/M34/M41/M42/M43 are identically
+zero.  Element norms relative to ‖M11‖: M12 0.44, M21 0.53, M22 0.85, M33 0.83, M44 0.85,
+while M13/M23/M31/M32 sit at 1.0–1.2 × 10⁻².  So **10 elements** matter at the 0.5 %
+criterion and **6** (M11, M12, M21, M22, M33, M44) at 2 %.
+
+**(b) The tail is broad, not the forward peak.** Synthesising the coefficients above the
+M11 band and splitting the energy by hemisphere gives a forward fraction of
+**0.47–0.68** (cone θ<10°: 0.00–0.26) at every tested element and incidence, i.e. the
+tail is not forward-concentrated.  Its rms reaches 0.73–1.00 of the element's own rms for
+M22/M33 at backscatter incidence — for those entries the high-l content is *most* of the
+field.  The forward peak is not what fills the axis.
+
+**(c) Where the content comes from — the export chain, not the solver.** The vertex store
+of the same runs stops far below the exported axis: HongPlate_Id9 `max_ntrunc` = **23**
+(642 vertices), LiuSectorSnowflake_Id3 = **3** (162 vertices), versus 40/45 in the
+product.  A controlled probe pins the mechanism: feed `mueller2phase_reexpand` a
+deliberately smooth (band-4) Mueller matrix — M11 = Y₀₀ + 0.3 Y₂₀, M22 = 0.5 Y₄₀ — and
+sweep the conversion grid:
+
+| `grid_size_theta` | output band | M22 l=10 | l=20 | l=40 (all / ‖M11‖) |
+|---|---|---|---|---|
+| 26 (≈ input grid, no resampling) | 25 | 6.1e-2 | 2.1e-2 | 0 |
+| 48 | 47 | 6.0e-2 | 2.4e-2 | 8.5e-3 |
+| 90 | 89 | 6.0e-2 | 2.5e-2 | 9.7e-3 |
+| 181 (production) | 181 | 6.0e-2 | 2.5e-2 | 1.0e-2 |
+
+The delivered M22 spectrum at za_inc = 180° (8.7e-2 / 3.2e-2 / 1.1e-2) matches the probe
+to within 1.0–1.4×.  Two separable effects: (i) the **pointwise Stokes rotation into the
+lab frame** already spreads a band-4 input to l ≈ 10–20 at the 10⁻² level (present at
+grid 26, where no resampling happens) — real content of the stored representation;
+(ii) **linear θ-resampling from the band-limited Gauss grid plus re-analysis at the grid
+band** adds the l > solve-side-band tail (0 at grid 26, 1e-2 at grid 181) — an artifact of
+the conversion.  The M11 immunity (band 2 at every grid) is the signature: M11 is
+invariant under the Stokes rotation, the mixed elements are not.
+
+**(d) Storage levers** (coefficient counts per 19 incidences; both the real and the
+imaginary part are needed — |Im|/|Re| is 0.36–0.41 across all 76 stored ARO products,
+0.41 at these two cells, so the "drop the zero imaginary part" idea does **not** apply):
+
+| lever | x=0.09 | x=0.19 | gain |
+|---|---|---|---|
+| full 16 × axis | 13 776 | 17 296 | 1.00× |
+| 6 significant elements | 5 166 | 6 486 | 2.67× |
+| per-entry truncation @ 0.5 % | 2 888 | 3 656 | 4.73–4.77× |
+| per-entry @ 2 % | 1 890 | 2 120 | 7.3–8.2× |
+
+Per-entry truncation at the *production* criterion is the only lossless-in-purpose lever:
+it keeps everything the current pipeline itself considers significant, and it is dominated
+by exactly the three mixed elements (M21/M22/M33 keep almost the full axis).
+
+**(e) M11 band versus x** (Phase-9A dumps, same criterion, scalar phase function):
+x=2 face **10**, x=5 face **25**, x=5 edge **26** — versus 2 at x ≤ 0.2.  The phase
+function band grows with x as expected from the narrowing forward lobe, but slowly; the
+matrix band at x=5 edge (129 in the 9A dump) is again a mixed-element number, not M11.
+
+**(f) How concentrated is the peak itself** (P2, same dumps, sinθ-weighted energy
+fractions inside polar cones):
+
+| dump | f(θ<2°) | f(θ<5°) | f(θ<10°) | f(θ<20°) | half-max width | median θ |
+|---|---|---|---|---|---|---|
+| x=2 face | 0.002 | 0.017 | 0.071 | 0.238 | none (profile never halves) | 79° |
+| x=5 face | 0.017 | 0.153 | **0.460** | 0.607 | 7° | 10° |
+| x=5 edge | 0.009 | 0.081 | 0.290 | 0.660 | 10° | 15° |
+
+So a compact (δ-like) peak descriptor is a real candidate only at **x ≳ 5**, where
+roughly half the scattered energy sits inside 10° and the half-maximum width is 7°–10°.
+At x=2 the same profile never even falls to half its forward value (median angle 79°)
+— a compact descriptor there would have to carry the bulk of the field, which is why
+Option C (9C) stays conditional on x and is not a low-x product design.
+
+**Consequences.**
+
+1. **Retract "effective band 2–3" as a statement about the product.**  It is true for M11
+   and for the peak content, and false for the matrix.  The 40/45-slot axis is not
+   padding; the mixed elements genuinely carry that band.  The safety-margin wording in
+   §9.7 and manual §1.9.9 must carry the M11 qualifier (done).
+2. **Storage cannot be cut 10–20× by truncation without a representation change.**  The
+   zero-risk lever is per-entry truncation at the production criterion (4.7×) — a format
+   change that ARTS's `PhaseMatrixData` does not require.  The coefficients are genuinely
+   complex (|Im|/|Re| ≈ 0.4), so dropping a part is not an option.
+3. **The big lever is the representation, and it is a producer/consumer change.**  The band
+   is the price of storing the *lab-frame phase matrix*: the pointwise Stokes rotation
+   mixes the matrix and spreads the band.  Storing the scattering-frame Mueller matrix
+   (physical band 2–6) and rotating consumer-side would remove it — the same algebra
+   `assp.py`/`sph.py` already perform — but that is a v2 format + reader change, not a
+   truncation.
+4. **The resampling part of the band is a fixable producer-side defect** worth a separate
+   item: the θ-interpolation + re-analysis at the grid band injects 10⁻² ‖M11‖ broadband
+   content into the mixed elements at low x (the probe's 0 → 1e-2 step at l = 40).  A
+   band-limited resampling (or rotating in coefficient space) would both reduce the
+   delivered band and remove that error; it should be prototyped and gated against the
+   Phase-8 export twin before any format discussion.
+
+### Recommended v2 field list
+
+The recommendation is deliberately separate from "what the model could buy" (9C-0a/0b were
+NO-GO for the Mueller-level and amplitude-level model): these items are pure **{format,
+metadata, storage}** and every number below is measured, not estimated.
+
+1. **Independent `za_sca`.**  v2 should carry an explicit scattering-angle grid
+   `phaMat_data_real(phaMatElem, aa_inc, za_inc, za_sca, sph_coeffs_scat)` instead of
+   relying on the reader's `za_sca := za_inc`.  P3 checked the consumer side: ARTS
+   `PhaseMatrixData<Format::ARO>` already takes independent `za_inc_grid`,
+   `delta_aa_grid` and `za_scat_grid`; the equality is imposed *only* by
+   `sph.create_regular_representation` in `assp.py` (whose own comment says so).  So the
+   format change is safe and the SH coefficient axis needs **no new storage** — it is a
+   metadata axis plus a reader refactor.
+2. **Per-entry band.**  Store `sph_ntrunc(phaMatElem)` (0-D per element; max over
+   incidence) and truncate at the production criterion.  Measured gain at 0.5 %:
+   **4.73–4.77×** (2 888 / 3 656 vs 13 776 / 17 296 coefficients), dominated by
+   M21/M22/M33 which keep almost the full axis.  The band must be stored, not inferred
+   from the array length, because the per-entry bands differ by a factor of ~20 (M11 2,
+   M21 40).
+3. **Element list.**  Store the six independent elements M11, M12, M21, M22, M33, M44
+   (**2.67×**, lossless at the 2 % criterion) and keep `phaMat_index` as the map.  If the
+   0.5 % criterion must hold, keep ten elements (M13, M23, M31, M32 are 1.0–1.2 × 10⁻²
+   of ‖M11‖, i.e. just above it); M14/M24/M34/M41/M42/M43 are identically zero and need
+   not be stored at all.
+4. **Keep both coefficient parts.**  The idea that the imaginary part is zero does not
+   survive measurement: |Im|/|Re| is 0.36–0.41 across all 76 stored ARO products
+   (0.41 at both 886 GHz cells).  The coefficients are genuinely complex.
+5. **Provenance/validity block.**  Per cell, record `m11_band`, `matrix_band`,
+   `solve_band` (the vertex store's `max_ntrunc`, 23/3 here — not the export cap),
+   `export_cap`, `eps_sph`, `eps_phase`, `truncation_criterion`, the actual `za_sca`
+   grid, and the conversion-grid size.  Without `solve_band` a consumer cannot tell how
+   much of the delivered band is physical and how much is the resampling artifact of
+   consequence 4.
+6. **Not recommended for v2.0, but the real 10–20× lever:** store the
+   *scattering-frame* Mueller matrix (physical band 2–6) and apply the Stokes/Wigner
+   rotation consumer-side — exactly the algebra `assp.py`/`sph.py` already perform.  It
+   removes the band inflation at its source, but rewrites the producer *and* the reader
+   and would have to be gated against the Phase-8 export twin, so it belongs to a
+   separate proposal, not to the v2 field list.
+
+Gates: G1 M11 band ≤ 3 (both cells, 0.5 %); G2 matrix band ≥ axis − 5; G3 per-entry gain
+≥ 4×; G4 tail forward fraction < 0.8; G5 probe reproduces the delivered M22 tail within
+3× (0.69/0.80 at l = 10/20); G6 output band grows by > 5 when the conversion grid is
+refined (25 → 181); G7 peak concentrated at x=5 (≥ 40 % within 10°) but not at x=2
+(0.46 vs 0.07); G8 |Im|/|Re| > 0.1 for every stored product (0.36–0.41 over 76).  All
+PASS.
 
 ---
 

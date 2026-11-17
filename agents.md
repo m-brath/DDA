@@ -176,8 +176,9 @@ reference patterns only.**
    decide nothing; the consumer's optional 19-point *tabulation* loses the high-x lobe
    shape, not the peak.** `analysis/phase9c_gridrep.py` (same dumps, no solves):
    the stored ARO product carries the scattering-angle dependence in its SH
-   coefficients (effective bands ntrunc 2/3 at the delivered x=0.09/0.19 cells —
-   axis export-capped to 40/45 — 25/129 at the x=5 dumps) — the 19 values in
+   coefficients (M11 effective band ntrunc 2/3 at the delivered x=0.09/0.19 cells —
+   the 40/45-slot axis is filled by the mixed elements, see the 9C-0d bullet below —
+   25/129 at the x=5 dumps) — the 19 values in
    `phaMat` are the **incidence**
    angles, so the forward peak is in the file (Brath 2020 Figs. 9–10). Only
    `assp.py`'s conversion sets `za_sca := za_inc` (`nza=19`, ARTS convention) and
@@ -204,6 +205,32 @@ reference patterns only.**
    consumer refactor, worth it for x ≳ 2; R2 withdrawn, R3 NO-GO. Report §9.7,
    manual §1.9.9; corrected end-to-end measurements:
    `analysis/phase9c19_reader_check.py` → `phase9c19_reader_check.json` (G1–G5 PASS).
+   **9C-0d done (2026-11-17): band provenance — "effective band 2–3" is M11-ONLY.**
+   `analysis/phase9c19_band_provenance.py` → `.json` (G1–G8 PASS, no ADDA solves,
+   Parseval tail audit at the production absolute scale 0.005·‖M11‖): the delivered
+   886 GHz products have M11 band **2**, but the matrix band equals the axis —
+   **40/45** — carried by the Stokes-rotation-mixing elements (M21 40/44, M22 40/44,
+   M33 39/45; M14/M24/M34/M41/M42/M43 identically zero). 10 elements matter at 0.5 %
+   (6 at 2 %); the tail above the M11 band is broadband (forward energy fraction
+   0.47–0.68), **not** the forward peak. Provenance: the vertex store of the same runs
+   has `max_ntrunc` 23 (HongPlate) / 3 (Liu) — the band is made by the **export chain**,
+   not the solver: a smooth band-4 Mueller probe emerges at l≈10–20 from the pointwise
+   Stokes rotation (present with no resampling, grid 26 → band 25) and reaches the grid
+   band after θ-resampling + re-analysis (grid 48/90/181 → band 47/89/181, adding
+   ~1e-2‖M11‖ at l=40); probe/real M22 tail ratio 0.69/0.80 at l=10/20. Storage levers:
+   per-entry truncation at the 0.5 % criterion **4.73–4.77×** (both coefficient parts are
+   genuinely needed, |Im|/|Re| ≈ 0.4 in every stored product); a 10–20× cut needs a
+   representation change (store
+   scattering-frame Mueller, rotate consumer-side), not a truncation. **P2 (same dumps)**: the
+   peak is compact only at high x — sinθ-weighted energy inside 10°: 0.07 (x=2 face) /
+   0.46 (x=5 face) / 0.29 (x=5 edge); half-max width 7°/10° at x=5, while the x=2 profile
+   never falls to half its forward value (median θ 79°) — so a δ-like descriptor is
+   conditional on x ≳ 5, consistent with Option C's scoping. **P3 answered
+   (arts2 `main`)**: `PhaseMatrixData<Format::ARO>` takes independent `za_inc_grid` /
+   `delta_aa_grid` / `za_scat_grid`, so `za_inc == za_scat` is a *reader-side* constraint
+   (`sph.create_regular_representation`), not an ARTS format requirement — v2 can carry
+   an independent `za_sca`. Report §9.9, manual §1.9.9 + gotcha #39; the M11 qualifier
+   is now in manual §1.9.9, report §9.7 and the G5 label.
    **Phase 9D done (2026-11-15): the operational path is re-validated end-to-end and
    green — 192/192 checks.** `analysis/phase9d_revalidate.py` drives four layers
    (`--only {baseline,configs,export}`, `--config`, `--store`, `--reuse`) and writes

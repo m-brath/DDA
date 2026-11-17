@@ -22,9 +22,12 @@ coefficients read from the SSDB NetCDF, then pushed through the consumer's own
 `create_regular_representation`) and applies the same metric to the Phase-9A
 single-orientation dumps for the high-x upper bound.  The stored coefficient axis
 is capped per cell at the Phase-8 export rule 10*(x+4x^(1/3)+2) (861 slots =
-l_max 40, 1081 = l_max 45), but the M11 coefficients above l = 2-3 are below
-1e-3 of the l = 0 term: the EFFECTIVE band is tiny and the peak structure is
-stored in full many times over (gate G5).
+l_max 40, 1081 = l_max 45), but the **M11** coefficients above l = 2-3 are below
+1e-3 of the l = 0 term: the effective band of **M11** is tiny and the peak
+structure is stored in full many times over (gate G5).  This is M11 ONLY: the
+mixed elements M12/M21/M22/M33 genuinely fill the axis -- see
+`phase9c19_band_provenance.py` / report 9.9, gate G5 must never be quoted as
+"the product needs only band 2-3".
 
 Metric: both fields are normalised by the NATIVE integral, so `err_*` is a pure
 shape error and the table's own trapezoidal integral is reported separately.
@@ -103,8 +106,10 @@ def stored_cell(glob_pattern, label):
     # capped the coefficient axis per cell at the Phase-8 rule
     # ntrunc_cap = export_sph_margin * (x + 4x^(1/3) + 2), margin 10
     # (=> 40 slots at x=0.093, 45 at x=0.186), far above what the cell carries.
-    # Effective band: highest l carrying >= 1e-3 of the cell's largest M11
-    # coefficient (same threshold family as the eps_sphexp=0.005 acceptance).
+    # Effective band of M11 ONLY (the mixed elements fill the axis, see
+    # phase9c19_band_provenance.py / report 9.9): highest l carrying >= 1e-3 of
+    # the cell's largest M11 coefficient (same threshold family as the
+    # eps_sphexp=0.005 acceptance).
     eff = []
     for i in range(pm.shape[2]):
         a = np.abs(pm[0, 0, i, :])          # M11 at incidence i
@@ -132,7 +137,7 @@ def stored_cell(glob_pattern, label):
         rows.append(row)
     return {'label': label, 'file': os.path.relpath(path, REPO),
             'source': 'stored SSDB product (through create_regular_representation)',
-            'ntrunc': ntrunc, 'ntrunc_effective': ntrunc_eff,
+            'ntrunc': ntrunc, 'ntrunc_effective_m11': ntrunc_eff,
             'n_incidence': int(pm.shape[2]), 'rows': rows}
 
 
@@ -160,8 +165,8 @@ def summarise(cell):
     rs = cell['rows']
     out = {'label': cell['label'], 'source': cell['source'],
            'ntrunc': cell['ntrunc'], 'n': len(rs)}
-    if 'ntrunc_effective' in cell:
-        out['ntrunc_effective'] = list(cell['ntrunc_effective'])
+    if 'ntrunc_effective_m11' in cell:
+        out['ntrunc_effective_m11'] = list(cell['ntrunc_effective_m11'])
     for key in ('p0_ratio', 'err_peak', 'err_full', 'table_integral_rel'):
         vals = [r[key] for r in rs]
         out[key] = {'min': min(vals), 'max': max(vals)}
@@ -202,15 +207,16 @@ def gates(cells):
                    'detail': 'p(0) off by %.1e while err_full reaches %.3f'
                              % (worst, worst_hi)})
 
-    # G5: the delivered products need only a tiny band — the coefficient axis
-    # is padded (storage), but the information is effective band <= 5, i.e.
-    # the forward-peak structure is stored in full, nothing is band-limited away
-    hi_eff = [max(x['ntrunc_effective']) for x in low]
-    checks.append({'name': 'G5 delivered products: effective band <= 5 '
+    # G5: the delivered products' M11 needs only a tiny band.  The coefficient
+    # axis is NOT padding: the Stokes-rotation-mixing elements fill it (report
+    # 9.9), so this gate is an M11 statement only.
+    hi_eff = [max(x['ntrunc_effective_m11']) for x in low]
+    checks.append({'name': 'G5 delivered products: M11 effective band <= 5 '
                            '(peak structure stored in full)',
                    'pass': bool(all(e <= 5 for e in hi_eff)),
-                   'detail': 'effective l_max %s (nominal axis = Phase-8 '
-                             'export cap, larger)' % hi_eff})
+                   'detail': 'M11 effective l_max %s (nominal axis = Phase-8 '
+                             'export cap, larger; mixed elements fill it)'
+                             % hi_eff})
     return checks
 
 
@@ -246,8 +252,9 @@ def main():
     print('cell                              ntrunc        p(0)      err_peak        err_full        table int')
     for x in payload['summary']:
         band = str(x['ntrunc'])
-        if 'ntrunc_effective' in x:
-            band = '%d (%d-%d eff)' % ((x['ntrunc'],) + tuple(x['ntrunc_effective']))
+        if 'ntrunc_effective_m11' in x:
+            band = '%d (%d-%d M11)' % (
+                (x['ntrunc'],) + tuple(x['ntrunc_effective_m11']))
         print('%-33s %-13s  %.6f  %.4f..%.4f  %.4f..%.4f  %+.2f..%+.2f %%'
               % (x['label'], band, x['p0_ratio']['min'],
                  x['err_peak']['min'], x['err_peak']['max'],

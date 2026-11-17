@@ -10,7 +10,7 @@
    "file": "adda_results/SSD/Azimuthally_random/ice/Aggregate/Pristine/HongPlate_Id9/AzimuthallyRandom_beta000deg/Dmax00013um_Dveq00010um_Mass4.79983e-13kg/Freq0886.000GHz_T190K.nc",
    "source": "stored SSDB product (through create_regular_representation)",
    "ntrunc": 40,
-   "ntrunc_effective": [
+   "ntrunc_effective_m11": [
     2,
     2
    ],
@@ -156,7 +156,7 @@
    "file": "adda_results/SSD/Azimuthally_random/ice/Aggregate/Pristine/LiuSectorSnowflake_Id3/AzimuthallyRandom_beta000deg/Dmax00020um_Dveq00020um_Mass3.83986e-12kg/Freq0886.000GHz_T230K.nc",
    "source": "stored SSDB product (through create_regular_representation)",
    "ntrunc": 45,
-   "ntrunc_effective": [
+   "ntrunc_effective_m11": [
     2,
     3
    ],
@@ -349,7 +349,7 @@
    "source": "stored SSDB product (through create_regular_representation)",
    "ntrunc": 40,
    "n": 19,
-   "ntrunc_effective": [
+   "ntrunc_effective_m11": [
     2,
     2
    ],
@@ -375,7 +375,7 @@
    "source": "stored SSDB product (through create_regular_representation)",
    "ntrunc": 45,
    "n": 19,
-   "ntrunc_effective": [
+   "ntrunc_effective_m11": [
     2,
     3
    ],
@@ -485,9 +485,9 @@
    "detail": "p(0) off by 4.8e-15 while err_full reaches 0.249"
   },
   {
-   "name": "G5 delivered products: effective band <= 5 (peak structure stored in full)",
+   "name": "G5 delivered products: M11 effective band <= 5 (peak structure stored in full)",
    "pass": true,
-   "detail": "effective l_max [2, 3] (nominal axis = Phase-8 export cap, larger)"
+   "detail": "M11 effective l_max [2, 3] (nominal axis = Phase-8 export cap, larger; mixed elements fill it)"
   }
  ],
  "ok": true

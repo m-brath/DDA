@@ -1,0 +1,748 @@
+{
+ "phase": "9C-0b band provenance",
+ "question": "which element/incidence sets the stored SH axis, and is the tail physical?",
+ "criteria": [
+  0.005,
+  0.01,
+  0.02,
+  0.05
+ ],
+ "eps_sph": 0.005,
+ "cells": [
+  {
+   "label": "x=0.09 HongPlate 886 GHz",
+   "file": "adda_results/SSD/Azimuthally_random/ice/Aggregate/Pristine/HongPlate_Id9/AzimuthallyRandom_beta000deg/Dmax00013um_Dveq00010um_Mass4.79983e-13kg/Freq0886.000GHz_T190K.nc",
+   "n_incidence": 19,
+   "ntrunc_axis": 40,
+   "band_criteria": {
+    "0.005": 40,
+    "0.01": 40,
+    "0.02": 36,
+    "0.05": 24
+   },
+   "band_m11": {
+    "0.005": 2,
+    "0.01": 2,
+    "0.02": 2,
+    "0.05": 2
+   },
+   "band_per_element_prod": {
+    "M11": 2,
+    "M12": 20,
+    "M13": 6,
+    "M14": 0,
+    "M21": 40,
+    "M22": 40,
+    "M23": 4,
+    "M24": 0,
+    "M31": 7,
+    "M32": 5,
+    "M33": 39,
+    "M34": 0,
+    "M41": 0,
+    "M42": 0,
+    "M43": 0,
+    "M44": 1
+   },
+   "band_per_incidence_prod": [
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40,
+    40
+   ],
+   "za_inc_deg": [
+    0.0,
+    10.0,
+    20.0,
+    30.0,
+    40.0,
+    50.0,
+    60.0,
+    70.0,
+    80.0,
+    90.0,
+    100.0,
+    110.0,
+    120.0,
+    130.0,
+    140.0,
+    150.0,
+    160.0,
+    170.0,
+    180.0
+   ],
+   "element_norm_over_m11": {
+    "M11": [
+     1.0,
+     1.0
+    ],
+    "M12": [
+     0.37757106093847786,
+     0.4370523482888302
+    ],
+    "M13": [
+     0.0059610953223116605,
+     0.0115475088126729
+    ],
+    "M14": [
+     0.0,
+     2.6425341054204093e-05
+    ],
+    "M21": [
+     0.34918054048375147,
+     0.5333320416171478
+    ],
+    "M22": [
+     0.680886153972861,
+     0.8486955306418256
+    ],
+    "M23": [
+     0.0048172959649022415,
+     0.012144740941697516
+    ],
+    "M24": [
+     0.0,
+     5.077396407972462e-05
+    ],
+    "M31": [
+     0.0,
+     0.011869016543522147
+    ],
+    "M32": [
+     0.005230070245085455,
+     0.01028777284658379
+    ],
+    "M33": [
+     0.5973567342339596,
+     0.826904340835824
+    ],
+    "M34": [
+     4.911506815500931e-06,
+     0.0012067922045664273
+    ],
+    "M41": [
+     0.0,
+     1.4181334283369249e-05
+    ],
+    "M42": [
+     5.5022470764149144e-08,
+     5.894945230765991e-05
+    ],
+    "M43": [
+     3.4751384088696415e-06,
+     0.001436590990220684
+    ],
+    "M44": [
+     0.8198605085635267,
+     0.8453056290562403
+    ]
+   },
+   "significant_elements": {
+    "0.005": [
+     "M11",
+     "M12",
+     "M13",
+     "M21",
+     "M22",
+     "M23",
+     "M31",
+     "M32",
+     "M33",
+     "M44"
+    ],
+    "0.01": [
+     "M11",
+     "M12",
+     "M13",
+     "M21",
+     "M22",
+     "M23",
+     "M31",
+     "M32",
+     "M33",
+     "M44"
+    ],
+    "0.02": [
+     "M11",
+     "M12",
+     "M21",
+     "M22",
+     "M33",
+     "M44"
+    ],
+    "0.05": [
+     "M11",
+     "M12",
+     "M21",
+     "M22",
+     "M33",
+     "M44"
+    ]
+   },
+   "imag_max_over_real_max": 0.4100465774536133,
+   "storage": {
+    "n_coef_full": 861,
+    "full_16_coef": 13776,
+    "six_element_full": 5166,
+    "per_entry_prod": 2888,
+    "per_entry_prod_by_element": {
+     "M11": 6,
+     "M12": 231,
+     "M13": 28,
+     "M14": 1,
+     "M21": 861,
+     "M22": 861,
+     "M23": 15,
+     "M24": 1,
+     "M31": 36,
+     "M32": 21,
+     "M33": 820,
+     "M34": 1,
+     "M41": 1,
+     "M42": 1,
+     "M43": 1,
+     "M44": 3
+    },
+    "per_entry_0.005": 2888,
+    "per_entry_0.010": 2524,
+    "per_entry_0.020": 1890,
+    "per_entry_0.050": 803
+   },
+   "tail_split": {
+    "M12_za180": {
+     "forward_frac_theta_lt_90": 0.4974350651129642,
+     "cone_frac_theta_lt_10": 0.22315135271500908,
+     "tail_rms_over_full_rms": 0.05220381443392139,
+     "full_energy_forward_frac": 0.4994545675176402
+    },
+    "M12_za90": {
+     "forward_frac_theta_lt_90": 0.46824261299692743,
+     "cone_frac_theta_lt_10": 0.007286107275732653,
+     "tail_rms_over_full_rms": 0.019374518409172224,
+     "full_energy_forward_frac": 0.5044491938290203
+    },
+    "M21_za180": {
+     "forward_frac_theta_lt_90": 0.4967467049821422,
+     "cone_frac_theta_lt_10": 0.2553257764329518,
+     "tail_rms_over_full_rms": 0.05575786096623673,
+     "full_energy_forward_frac": 0.49944691296889904
+    },
+    "M21_za90": {
+     "forward_frac_theta_lt_90": 0.49809084469905873,
+     "cone_frac_theta_lt_10": 0.041624505481301075,
+     "tail_rms_over_full_rms": 0.729907843264587,
+     "full_energy_forward_frac": 0.498464977158641
+    },
+    "M22_za180": {
+     "forward_frac_theta_lt_90": 0.4975887999683362,
+     "cone_frac_theta_lt_10": 0.04221278229621876,
+     "tail_rms_over_full_rms": 0.7340529183152462,
+     "full_energy_forward_frac": 0.4984342062883994
+    },
+    "M22_za90": {
+     "forward_frac_theta_lt_90": 0.5070243290741387,
+     "cone_frac_theta_lt_10": 0.042632393587429894,
+     "tail_rms_over_full_rms": 0.4507114524350059,
+     "full_energy_forward_frac": 0.49930096478895314
+    },
+    "M33_za180": {
+     "forward_frac_theta_lt_90": 0.4986876220489567,
+     "cone_frac_theta_lt_10": 0.02156991657343817,
+     "tail_rms_over_full_rms": 0.9999710794419607,
+     "full_energy_forward_frac": 0.4980260075550834
+    },
+    "M33_za90": {
+     "forward_frac_theta_lt_90": 0.677090834698133,
+     "cone_frac_theta_lt_10": 0.009290666984702742,
+     "tail_rms_over_full_rms": 0.00756002163654014,
+     "full_energy_forward_frac": 0.4973960014141659
+    }
+   },
+   "solve_side_store": {
+    "file": "adda_results/HongPlate_Id9/HongPlate_Id9_deq00010um_freq886.0GHz_T0190K/HongPlate_Id9_mueller_data.nc",
+    "max_ntrunc": 23,
+    "n_vertices": 642
+   },
+   "calc_provenance": {
+    "Mueller_sph_eps": 0.005,
+    "Phase_sph_eps": 0.001,
+    "software_version": "1.4.0"
+   }
+  },
+  {
+   "label": "x=0.19 Liu 886 GHz",
+   "file": "adda_results/SSD/Azimuthally_random/ice/Aggregate/Pristine/LiuSectorSnowflake_Id3/AzimuthallyRandom_beta000deg/Dmax00020um_Dveq00020um_Mass3.83986e-12kg/Freq0886.000GHz_T230K.nc",
+   "n_incidence": 19,
+   "ntrunc_axis": 45,
+   "band_criteria": {
+    "0.005": 45,
+    "0.01": 44,
+    "0.02": 39,
+    "0.05": 25
+   },
+   "band_m11": {
+    "0.005": 2,
+    "0.01": 2,
+    "0.02": 2,
+    "0.05": 2
+   },
+   "band_per_element_prod": {
+    "M11": 2,
+    "M12": 28,
+    "M13": 2,
+    "M14": 0,
+    "M21": 44,
+    "M22": 44,
+    "M23": 4,
+    "M24": 0,
+    "M31": 3,
+    "M32": 5,
+    "M33": 45,
+    "M34": 0,
+    "M41": 0,
+    "M42": 0,
+    "M43": 0,
+    "M44": 2
+   },
+   "band_per_incidence_prod": [
+    45,
+    45,
+    45,
+    45,
+    45,
+    45,
+    44,
+    44,
+    44,
+    44,
+    44,
+    44,
+    44,
+    45,
+    45,
+    45,
+    45,
+    45,
+    45
+   ],
+   "za_inc_deg": [
+    0.0,
+    10.0,
+    20.0,
+    30.0,
+    40.0,
+    50.0,
+    60.0,
+    70.0,
+    80.0,
+    90.0,
+    100.0,
+    110.0,
+    120.0,
+    130.0,
+    140.0,
+    150.0,
+    160.0,
+    170.0,
+    180.0
+   ],
+   "element_norm_over_m11": {
+    "M11": [
+     1.0,
+     1.0
+    ],
+    "M12": [
+     0.3784938763261861,
+     0.3785624043746512
+    ],
+    "M13": [
+     0.0032446409256886607,
+     0.0065025180843579534
+    ],
+    "M14": [
+     1.720588147489946e-08,
+     6.882850262264713e-07
+    ],
+    "M21": [
+     0.2885119417863268,
+     0.5346592530412567
+    ],
+    "M22": [
+     0.6714011723261089,
+     0.8759701108572111
+    ],
+    "M23": [
+     0.004306704355678453,
+     0.01214799409421685
+    ],
+    "M24": [
+     1.7357745685863188e-08,
+     1.3403040278397893e-06
+    ],
+    "M31": [
+     2.4707608152944367e-06,
+     0.005738277917881314
+    ],
+    "M32": [
+     0.00453198259679038,
+     0.010291880065578086
+    ],
+    "M33": [
+     0.5975217243794834,
+     0.8451364348809415
+    ],
+    "M34": [
+     3.249610787179228e-05,
+     4.406535702840645e-05
+    ],
+    "M41": [
+     2.8807988355277506e-08,
+     3.5622518017979894e-07
+    ],
+    "M42": [
+     4.583908472988248e-07,
+     1.5114238648802e-06
+    ],
+    "M43": [
+     3.1156091879598566e-05,
+     4.7450566359334805e-05
+    ],
+    "M44": [
+     0.8451439733939389,
+     0.8451662130511193
+    ]
+   },
+   "significant_elements": {
+    "0.005": [
+     "M11",
+     "M12",
+     "M13",
+     "M21",
+     "M22",
+     "M23",
+     "M31",
+     "M32",
+     "M33",
+     "M44"
+    ],
+    "0.01": [
+     "M11",
+     "M12",
+     "M21",
+     "M22",
+     "M23",
+     "M32",
+     "M33",
+     "M44"
+    ],
+    "0.02": [
+     "M11",
+     "M12",
+     "M21",
+     "M22",
+     "M33",
+     "M44"
+    ],
+    "0.05": [
+     "M11",
+     "M12",
+     "M21",
+     "M22",
+     "M33",
+     "M44"
+    ]
+   },
+   "imag_max_over_real_max": 0.41014134883880615,
+   "storage": {
+    "n_coef_full": 1081,
+    "full_16_coef": 17296,
+    "six_element_full": 6486,
+    "per_entry_prod": 3656,
+    "per_entry_prod_by_element": {
+     "M11": 6,
+     "M12": 435,
+     "M13": 6,
+     "M14": 1,
+     "M21": 1035,
+     "M22": 1035,
+     "M23": 15,
+     "M24": 1,
+     "M31": 10,
+     "M32": 21,
+     "M33": 1081,
+     "M34": 1,
+     "M41": 1,
+     "M42": 1,
+     "M43": 1,
+     "M44": 6
+    },
+    "per_entry_0.005": 3656,
+    "per_entry_0.010": 2991,
+    "per_entry_0.020": 2120,
+    "per_entry_0.050": 821
+   },
+   "tail_split": {
+    "M12_za180": {
+     "forward_frac_theta_lt_90": 0.4846113266632301,
+     "cone_frac_theta_lt_10": 0.16587826139230247,
+     "tail_rms_over_full_rms": 0.1526977022813897,
+     "full_energy_forward_frac": 0.49596841680590953
+    },
+    "M12_za90": {
+     "forward_frac_theta_lt_90": 0.4802521444221211,
+     "cone_frac_theta_lt_10": 0.0017694731794967637,
+     "tail_rms_over_full_rms": 0.048350235081482965,
+     "full_energy_forward_frac": 0.49853193380170774
+    },
+    "M21_za180": {
+     "forward_frac_theta_lt_90": 0.5056042468176726,
+     "cone_frac_theta_lt_10": 0.13854178932557873,
+     "tail_rms_over_full_rms": 0.10636973803537181,
+     "full_energy_forward_frac": 0.49594518208926186
+    },
+    "M21_za90": {
+     "forward_frac_theta_lt_90": 0.49812729230224867,
+     "cone_frac_theta_lt_10": 0.04736976067845044,
+     "tail_rms_over_full_rms": 0.6411578458958292,
+     "full_energy_forward_frac": 0.4983258228129889
+    },
+    "M22_za180": {
+     "forward_frac_theta_lt_90": 0.4821750107886042,
+     "cone_frac_theta_lt_10": 0.046929898878752284,
+     "tail_rms_over_full_rms": 0.7355601421593194,
+     "full_energy_forward_frac": 0.488426560468607
+    },
+    "M22_za90": {
+     "forward_frac_theta_lt_90": 0.5087583649971498,
+     "cone_frac_theta_lt_10": 0.04863700756730029,
+     "tail_rms_over_full_rms": 0.3697552093491788,
+     "full_energy_forward_frac": 0.49824536454963814
+    },
+    "M33_za180": {
+     "forward_frac_theta_lt_90": 0.4903067492474217,
+     "cone_frac_theta_lt_10": 0.024006282685622847,
+     "tail_rms_over_full_rms": 0.9999471979531169,
+     "full_energy_forward_frac": 0.4853933158668014
+    },
+    "M33_za90": {
+     "forward_frac_theta_lt_90": 0.6312248750262464,
+     "cone_frac_theta_lt_10": 0.015504389529870958,
+     "tail_rms_over_full_rms": 0.0028997293424337985,
+     "full_energy_forward_frac": 0.4987630297381012
+    }
+   },
+   "solve_side_store": {
+    "file": "adda_results/LiuSectorSnowflake_Id3/LiuSectorSnowflake_Id3_deq00020um_freq886.0GHz_T0230K/LiuSectorSnowflake_Id3_mueller_data.nc",
+    "max_ntrunc": 3,
+    "n_vertices": 162
+   },
+   "calc_provenance": {
+    "Mueller_sph_eps": 0.005,
+    "Phase_sph_eps": 0.001,
+    "software_version": "1.4.0"
+   }
+  }
+ ],
+ "dump_m11": [
+  {
+   "label": "x=2 face",
+   "x": 2.001613582419675,
+   "band_m11": {
+    "0.005": 10,
+    "0.01": 10,
+    "0.02": 8,
+    "0.05": 8
+   },
+   "dump_ntrunc_full": 10,
+   "residual_fulleps_band": 3,
+   "peak_concentration": {
+    "frac_below_deg": {
+     "2": 0.001704655239685516,
+     "5": 0.016788367096304897,
+     "10": 0.07123895797683066,
+     "20": 0.23837177704176296,
+     "40": 0.45309646132478226
+    },
+    "half_max_width_deg": 180.0,
+    "median_theta_deg": 79.0
+   }
+  },
+  {
+   "label": "x=5 face",
+   "x": 5.024966596067423,
+   "band_m11": {
+    "0.005": 25,
+    "0.01": 24,
+    "0.02": 22,
+    "0.05": 20
+   },
+   "dump_ntrunc_full": 25,
+   "residual_fulleps_band": 6,
+   "peak_concentration": {
+    "frac_below_deg": {
+     "2": 0.017012233902882295,
+     "5": 0.1526834818797053,
+     "10": 0.46043280451893637,
+     "20": 0.6069909240326534,
+     "40": 0.662301451181457
+    },
+    "half_max_width_deg": 7.0,
+    "median_theta_deg": 10.0
+   }
+  },
+  {
+   "label": "x=5 edge",
+   "x": 5.024966596067423,
+   "band_m11": {
+    "0.005": 26,
+    "0.01": 24,
+    "0.02": 22,
+    "0.05": 20
+   },
+   "dump_ntrunc_full": 129,
+   "residual_fulleps_band": 113,
+   "peak_concentration": {
+    "frac_below_deg": {
+     "2": 0.008616719335091758,
+     "5": 0.08082647751522085,
+     "10": 0.2904102001794534,
+     "20": 0.6598271370282143,
+     "40": 0.893065977078269
+    },
+    "half_max_width_deg": 10.0,
+    "median_theta_deg": 14.999999999999998
+   }
+  }
+ ],
+ "synthetic_probe": {
+  "theta_inc_deg": 90.0,
+  "input": "M11 = Y00 + 0.3 Y20 ; M22 = 0.5 Y40 ; rest zero",
+  "grid_sweep": [
+   {
+    "grid_size_theta": 26,
+    "output_band": 25,
+    "M22_spectrum_over_M11": {
+     "4": 0.22519034421528214,
+     "6": 0.1353289333775708,
+     "10": 0.06076743975585958,
+     "20": 0.021399599200899705,
+     "40": 0.0
+    }
+   },
+   {
+    "grid_size_theta": 48,
+    "output_band": 47,
+    "M22_spectrum_over_M11": {
+     "4": 0.2178104579996897,
+     "6": 0.1330771293081472,
+     "10": 0.060155699279320476,
+     "20": 0.023817308775163835,
+     "40": 0.008483758503422568
+    }
+   },
+   {
+    "grid_size_theta": 90,
+    "output_band": 89,
+    "M22_spectrum_over_M11": {
+     "4": 0.21421496632065715,
+     "6": 0.13190303963501054,
+     "10": 0.060000517785627885,
+     "20": 0.02489101940007837,
+     "40": 0.009697977811856065
+    }
+   },
+   {
+    "grid_size_theta": 181,
+    "output_band": 181,
+    "M22_spectrum_over_M11": {
+     "4": 0.21244015485851778,
+     "6": 0.1312914025292282,
+     "10": 0.06004282201521701,
+     "20": 0.0252574034582486,
+     "40": 0.010340017975511075
+    }
+   }
+  ],
+  "output_band": 181,
+  "M22_spectrum_over_M11": {
+   "4": 0.21244015485851778,
+   "6": 0.1312914025292282,
+   "10": 0.06004282201521701,
+   "20": 0.0252574034582486,
+   "40": 0.010340017975511075
+  }
+ },
+ "imag_scan_all_products": {
+  "n_products": 76,
+  "min_ratio": 0.36377692222595215,
+  "max_ratio": 0.4101540446281433
+ },
+ "checks": [
+  {
+   "name": "G1 x=0.09 HongPlate 886 GHz: M11 band at 0.5% <= 3",
+   "pass": true,
+   "detail": "M11 l_max = 2"
+  },
+  {
+   "name": "G1 x=0.19 Liu 886 GHz: M11 band at 0.5% <= 3",
+   "pass": true,
+   "detail": "M11 l_max = 2"
+  },
+  {
+   "name": "G2 x=0.09 HongPlate 886 GHz: full 16-element matrix uses the cap",
+   "pass": true,
+   "detail": "matrix l_max = 40 of axis 40"
+  },
+  {
+   "name": "G2 x=0.19 Liu 886 GHz: full 16-element matrix uses the cap",
+   "pass": true,
+   "detail": "matrix l_max = 45 of axis 45"
+  },
+  {
+   "name": "G3 per-entry truncation gives >= 4x at 0.5%",
+   "pass": true,
+   "detail": "worst gain = 4.73x"
+  },
+  {
+   "name": "G4 tail above the M11 band is not forward-peaked",
+   "pass": true,
+   "detail": "forward fraction 0.47..0.68 of the tail energy"
+  },
+  {
+   "name": "G5 smooth band-4 input reproduces the delivered M22 tail level",
+   "pass": true,
+   "detail": "probe/real at l=10,20: 0.69, 0.80"
+  },
+  {
+   "name": "G6 band above the input grid is added by the export resampling",
+   "pass": true,
+   "detail": "output band 181 at grid 181 vs 25 at grid 26"
+  },
+  {
+   "name": "G7 M11 peak concentrated at x=5 (>=40% within 10 deg) but not at x=2",
+   "pass": true,
+   "detail": "theta<10 deg energy fraction 0.46 at x=5 face vs 0.07 at x=2 face"
+  },
+  {
+   "name": "G8 stored coefficients are genuinely complex (keep both parts)",
+   "pass": true,
+   "detail": "|Im|/|Re| max = 0.36..0.41 over 76 stored ARO products"
+  }
+ ],
+ "ok": true
+}
