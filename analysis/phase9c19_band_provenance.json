@@ -199,6 +199,7 @@
     "n_coef_full": 861,
     "full_16_coef": 13776,
     "six_element_full": 5166,
+    "ten_element_full": 8610,
     "per_entry_prod": 2888,
     "per_entry_prod_by_element": {
      "M11": 6,
@@ -219,9 +220,17 @@
      "M44": 3
     },
     "per_entry_0.005": 2888,
+    "per_entry_0.005_10elem": 2882,
+    "per_entry_0.005_6elem": 2782,
     "per_entry_0.010": 2524,
+    "per_entry_0.010_10elem": 2518,
+    "per_entry_0.010_6elem": 2498,
     "per_entry_0.020": 1890,
-    "per_entry_0.050": 803
+    "per_entry_0.020_10elem": 1884,
+    "per_entry_0.020_6elem": 1880,
+    "per_entry_0.050": 803,
+    "per_entry_0.050_10elem": 797,
+    "per_entry_0.050_6elem": 793
    },
    "tail_split": {
     "M12_za180": {
@@ -472,6 +481,7 @@
     "n_coef_full": 1081,
     "full_16_coef": 17296,
     "six_element_full": 6486,
+    "ten_element_full": 10810,
     "per_entry_prod": 3656,
     "per_entry_prod_by_element": {
      "M11": 6,
@@ -492,9 +502,17 @@
      "M44": 6
     },
     "per_entry_0.005": 3656,
+    "per_entry_0.005_10elem": 3650,
+    "per_entry_0.005_6elem": 3598,
     "per_entry_0.010": 2991,
+    "per_entry_0.010_10elem": 2985,
+    "per_entry_0.010_6elem": 2967,
     "per_entry_0.020": 2120,
-    "per_entry_0.050": 821
+    "per_entry_0.020_10elem": 2114,
+    "per_entry_0.020_6elem": 2110,
+    "per_entry_0.050": 821,
+    "per_entry_0.050_10elem": 815,
+    "per_entry_0.050_6elem": 811
    },
    "tail_split": {
     "M12_za180": {
@@ -742,6 +760,16 @@
    "name": "G8 stored coefficients are genuinely complex (keep both parts)",
    "pass": true,
    "detail": "|Im|/|Re| max = 0.36..0.41 over 76 stored ARO products"
+  },
+  {
+   "name": "G9 6-element compression exceeds the 0.5% target",
+   "pass": true,
+   "detail": "largest excluded element = 1.2e-02 * ||M11|| (M13/M23/M31/M32)"
+  },
+  {
+   "name": "G10 element-count reduction is redundant with per-entry bands",
+   "pass": true,
+   "detail": "16-element / 6-element per-entry count ratio = 1.038"
   }
  ],
  "ok": true

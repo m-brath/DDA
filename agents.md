@@ -206,12 +206,18 @@ reference patterns only.**
    manual §1.9.9; corrected end-to-end measurements:
    `analysis/phase9c19_reader_check.py` → `phase9c19_reader_check.json` (G1–G5 PASS).
    **9C-0d done (2026-11-17): band provenance — "effective band 2–3" is M11-ONLY.**
-   `analysis/phase9c19_band_provenance.py` → `.json` (G1–G8 PASS, no ADDA solves,
+   `analysis/phase9c19_band_provenance.py` → `.json` (G1–G10 PASS, no ADDA solves,
    Parseval tail audit at the production absolute scale 0.005·‖M11‖): the delivered
    886 GHz products have M11 band **2**, but the matrix band equals the axis —
    **40/45** — carried by the Stokes-rotation-mixing elements (M21 40/44, M22 40/44,
-   M33 39/45; M14/M24/M34/M41/M42/M43 identically zero). 10 elements matter at 0.5 %
-   (6 at 2 %); the tail above the M11 band is broadband (forward energy fraction
+   M33 39/45); the six fringe elements (M14/M24/M34/M41/M42/M43) are small but **not**
+   zero — ≤1.2e-3·‖M11‖ at HongPlate (dominated by M34/M43) / ≤4.7e-5 at Liu — so 10
+   elements matter at 0.5 % (6 at 2 %) but must be qualified: M12 ≠ M21, M33 ≠ M44
+   (ratios 0.71–1.31, corr 0.22–0.45), so the textbook six-element block form does not
+   apply and the six-element compression is above the 0.5 % target (1.2e-2·‖M11‖ dropped,
+   gate G9); with per-entry bands the element list is nearly a no-op (x=0.09: 2888 full →
+   2882 ten → 2782 six; x=0.19: 3656 → 3650 → 3598; ratio 1.038, gate G10). The tail above
+   the M11 band is broadband (forward energy fraction
    0.47–0.68), **not** the forward peak. Provenance: the vertex store of the same runs
    has `max_ntrunc` 23 (HongPlate) / 3 (Liu) — the band is made by the **export chain**,
    not the solver: a smooth band-4 Mueller probe emerges at l≈10–20 from the pointwise

@@ -2387,7 +2387,7 @@ Derived from the above; independent of the layer results.
 The 9C-0b errata (§9.7) says two true but easily conflated things: the scattering-angle
 dependence *is* stored, and at the delivered cells the M11 band is only 2–3.  The second
 number is an **M11-only** statement.  This audit (`analysis/phase9c19_band_provenance.py`
-→ `phase9c19_band_provenance.json`, gates G1–G8 PASS, **no ADDA solves**) answers which
+→ `phase9c19_band_provenance.json`, gates G1–G10 PASS, **no ADDA solves**) answers which
 element/incidence really sets `phaMat_data_real`'s axis, and where that content comes from.
 
 **Method.** For a real field in orthonormal spherical harmonics the shtns m ≥ 0 storage
@@ -2404,10 +2404,15 @@ Parseval makes the audit exact and cheap; synthesis is needed only for the angul
 | x=0.19 Liu | 45 (1081) | **2** | **45** | M21 44, M22 44, M33 45 |
 
 The binding entries are the off-diagonals that **mix under the Stokes rotation**
-(M12/M21/M22/M33); M11 and M44 are band ≤ 2, M14/M24/M34/M41/M42/M43 are identically
-zero.  Element norms relative to ‖M11‖: M12 0.44, M21 0.53, M22 0.85, M33 0.83, M44 0.85,
-while M13/M23/M31/M32 sit at 1.0–1.2 × 10⁻².  So **10 elements** matter at the 0.5 %
-criterion and **6** (M11, M12, M21, M22, M33, M44) at 2 %.
+(M12/M21/M22/M33); M11 and M44 are band ≤ 2.  Element norms relative to ‖M11‖: M12 0.44,
+M21 0.53, M22 0.85, M33 0.83, M44 0.85, while M13/M23/M31/M32 sit at 0.57–1.2 × 10⁻².
+The remaining six (M14, M24, M34, M41, M42, M43) are **small but not literally zero**:
+≤ 1.2 × 10⁻³ at HongPlate (dominated by M34/M43, the pair the classical M34 = −M43
+relation is about — it holds there, corr 0.98; at Liu they are ≤ 4.7 × 10⁻⁵, i.e. at the
+noise level).  So **10 elements** matter at the 0.5 % criterion and **6** at 2 %, but the
+six largest are *not* mutually redundant: M12 ≠ M21 and M33 ≠ M44 for ARO (element
+ratios 0.71–1.31 across incidence, correlations 0.22–0.45), so the textbook
+six-element, block-diagonal phase matrix does not apply.
 
 **(b) The tail is broad, not the forward peak.** Synthesising the coefficients above the
 M11 band and splitting the energy by hemisphere gives a forward fraction of
@@ -2446,13 +2451,21 @@ imaginary part are needed — |Im|/|Re| is 0.36–0.41 across all 76 stored ARO 
 | lever | x=0.09 | x=0.19 | gain |
 |---|---|---|---|
 | full 16 × axis | 13 776 | 17 296 | 1.00× |
-| 6 significant elements | 5 166 | 6 486 | 2.67× |
-| per-entry truncation @ 0.5 % | 2 888 | 3 656 | 4.73–4.77× |
-| per-entry @ 2 % | 1 890 | 2 120 | 7.3–8.2× |
+| 10 elements, full axis (drop the six ≤ 1.2e-3) | 8 610 | 10 810 | 1.60× |
+| 6 elements, full axis (**not** free: 0.6–1.2e-2 content dropped) | 5 166 | 6 486 | 2.67× |
+| per-entry truncation @ 0.5 %, 16 elements | 2 888 | 3 656 | 4.73–4.77× |
+| per-entry @ 0.5 %, 10 elements | 2 882 | 3 650 | 4.74–4.78× |
+| per-entry @ 0.5 %, 6 elements | 2 782 | 3 598 | 4.81–4.95× |
 
-Per-entry truncation at the *production* criterion is the only lossless-in-purpose lever:
+Per-entry truncation at the *production* criterion is the only lossless-in-purpose lever;
 it keeps everything the current pipeline itself considers significant, and it is dominated
-by exactly the three mixed elements (M21/M22/M33 keep almost the full axis).
+by exactly the three mixed elements (M21/M22/M33 keep almost the full axis).  The element
+list adds **< 4 %** once the bands are per entry (16/10/6 elements: 2 888 / 2 882 / 2 782
+at x=0.09 and 3 656 / 3 650 / 3 598 at x=0.19), because
+the six fringe elements already fall to band 0, i.e. one coefficient each; the 2.67× of
+the six-element set appears only if the comparison is made at the full, untruncated axis,
+and it is not free — forcing it discards M13/M23/M31/M32 at 0.6–1.2 × 10⁻² of ‖M11‖,
+1.2–2.4× the production tolerance (gate G9).
 
 **(e) M11 band versus x** (Phase-9A dumps, same criterion, scalar phase function):
 x=2 face **10**, x=5 face **25**, x=5 edge **26** — versus 2 at x ≤ 0.2.  The phase
@@ -2483,7 +2496,9 @@ Option C (9C) stays conditional on x and is not a low-x product design.
 2. **Storage cannot be cut 10–20× by truncation without a representation change.**  The
    zero-risk lever is per-entry truncation at the production criterion (4.7×) — a format
    change that ARTS's `PhaseMatrixData` does not require.  The coefficients are genuinely
-   complex (|Im|/|Re| ≈ 0.4), so dropping a part is not an option.
+   complex (|Im|/|Re| ≈ 0.4), so dropping a part is not an option.  Nor is the element list
+   an independent lever: 1.60× at the untruncated axis, **< 1 %** once bands are per entry
+   (§9.9d, gate G10), and compressing to six would drop content above the tolerance (G9).
 3. **The big lever is the representation, and it is a producer/consumer change.**  The band
    is the price of storing the *lab-frame phase matrix*: the pointwise Stokes rotation
    mixes the matrix and spreads the band.  Storing the scattering-frame Mueller matrix
@@ -2517,11 +2532,13 @@ metadata, storage}** and every number below is measured, not estimated.
    M21/M22/M33 which keep almost the full axis.  The band must be stored, not inferred
    from the array length, because the per-entry bands differ by a factor of ~20 (M11 2,
    M21 40).
-3. **Element list.**  Store the six independent elements M11, M12, M21, M22, M33, M44
-   (**2.67×**, lossless at the 2 % criterion) and keep `phaMat_index` as the map.  If the
-   0.5 % criterion must hold, keep ten elements (M13, M23, M31, M32 are 1.0–1.2 × 10⁻²
-   of ‖M11‖, i.e. just above it); M14/M24/M34/M41/M42/M43 are identically zero and need
-   not be stored at all.
+3. **Element list — ten, not six.**  Drop the six fringe elements (M14, M24, M34, M41,
+   M42, M43; ≤ 1.2 × 10⁻³ of ‖M11‖) → **1.60×** on the full axis, and effectively none
+   once item 2 is in place (2 888 → 2 882 coefficients, < 1 %), because those elements
+   already carry band 0.  Do **not** compress to the textbook six: for ARO
+   M12 ≠ M21 and M33 ≠ M44 (ratios 0.71–1.31, correlations 0.22–0.45), so nothing merges;
+   and keeping only the six largest discards M13/M23/M31/M32 at 0.6–1.2 × 10⁻² ‖M11‖,
+   i.e. 1.2–2.4× the production tolerance.  Keep `phaMat_index` as the element map.
 4. **Keep both coefficient parts.**  The idea that the imaginary part is zero does not
    survive measurement: |Im|/|Re| is 0.36–0.41 across all 76 stored ARO products
    (0.41 at both 886 GHz cells).  The coefficients are genuinely complex.
@@ -2542,8 +2559,10 @@ Gates: G1 M11 band ≤ 3 (both cells, 0.5 %); G2 matrix band ≥ axis − 5; G3 
 ≥ 4×; G4 tail forward fraction < 0.8; G5 probe reproduces the delivered M22 tail within
 3× (0.69/0.80 at l = 10/20); G6 output band grows by > 5 when the conversion grid is
 refined (25 → 181); G7 peak concentrated at x=5 (≥ 40 % within 10°) but not at x=2
-(0.46 vs 0.07); G8 |Im|/|Re| > 0.1 for every stored product (0.36–0.41 over 76).  All
-PASS.
+(0.46 vs 0.07); G8 |Im|/|Re| > 0.1 for every stored product (0.36–0.41 over 76);
+G9 the six-element compression exceeds the 0.5 % target (largest excluded element
+1.2e-2 ‖M11‖); G10 the element-count reduction is redundant once bands are per entry
+(16/6 per-entry ratio 1.038).  All PASS.
 
 ---
 

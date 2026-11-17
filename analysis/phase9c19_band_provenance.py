@@ -37,9 +37,11 @@ Method (no ADDA solves):
    delivered off-diagonal tail is reproducible machinery rather than solver
    noise.
 
-4. Storage levers: full 16 x n_coef versus (a) the 6 significant elements,
-   (b) per-entry truncation at the production criterion, (c) dropping the
-   identically-zero imaginary part.
+4. Storage levers: full 16 x n_coef versus (a) element-list cuts (10 elements =
+   drop the six <= 1.2e-3 fringe entries; 6 elements = the textbook set, whose
+   cost is measured, not assumed), (b) per-entry truncation at the production
+   criterion, and the combination of both.  Whether the imaginary part can be
+   dropped is tested over every stored ARO product (it cannot).
 
 5. M11 band versus x: the Phase-9A single-orientation dumps give the high-x
    trend of the *phase function* band (what a peak-focused product would need),
@@ -75,6 +77,7 @@ CRITERIA = (0.005, 0.01, 0.02, 0.05)   # tail norm / ||M11|| thresholds
 M11_BAND = 0.005         # band definition used for the "physical" tail split
 FORWARD_DEG = 90.0       # forward/back split of the tail energy
 SIX_ELEMENTS = (0, 1, 4, 5, 10, 15)    # M11 M12 M21 M22 M33 M44 (Stokes row-major)
+TEN_ELEMENTS = (0, 1, 2, 4, 5, 6, 8, 9, 10, 15)   # + M13 M23 M31 M32
 
 NAMES = ['M%d%d' % (r + 1, c + 1) for r in range(4) for c in range(4)]
 
@@ -186,6 +189,7 @@ def stored_audit(glob_pattern, label, store_glob=None):
         'n_coef_full': int(pm.shape[-1]),
         'full_16_coef': int(full),
         'six_element_full': int(6 * pm.shape[-1]),
+        'ten_element_full': int(10 * pm.shape[-1]),
         'per_entry_prod': int(per_entry.sum()),
         'per_entry_prod_by_element': {NAMES[e]: int(per_entry[e])
                                       for e in range(16)},
@@ -195,6 +199,8 @@ def stored_audit(glob_pattern, label, store_glob=None):
         pe = np.array([n_coef(int(bb[e].max())) if bb[e].max() <= ntr
                        else pm.shape[-1] for e in range(16)])
         levers['per_entry_%.3f' % crit] = int(pe.sum())
+        levers['per_entry_%.3f_10elem' % crit] = int(pe[list(TEN_ELEMENTS)].sum())
+        levers['per_entry_%.3f_6elem' % crit] = int(pe[list(SIX_ELEMENTS)].sum())
 
     # --- tail angular split for the binding entries -------------------------
     i_back = int(np.argmax(za))            # za = 180 (backscatter incidence)
@@ -511,6 +517,25 @@ def main():
         % (imag_scan['min_ratio'], imag_scan['max_ratio'],
            imag_scan['n_products'])))
 
+    # G9: the textbook "six independent elements" compression is NOT free --
+    # the four it would drop sit ABOVE the production accuracy target
+    cost = max(c['element_norm_over_m11'][n][1] for c in cells
+               for n in ('M13', 'M23', 'M31', 'M32'))
+    checks.append(gate(
+        'G9 6-element compression exceeds the 0.5% target',
+        cost > EPS_SPH,
+        'largest excluded element = %.1e * ||M11|| (M13/M23/M31/M32)'
+        % cost))
+
+    # G10: once bands are per-entry, dropping elements saves almost nothing --
+    # the fringe elements are already at band 0 (one coefficient each)
+    ratio = max(c['storage']['per_entry_prod']
+                / c['storage']['per_entry_0.005_6elem'] for c in cells)
+    checks.append(gate(
+        'G10 element-count reduction is redundant with per-entry bands',
+        ratio < 1.10,
+        '16-element / 6-element per-entry count ratio = %.3f' % ratio))
+
     ok = all(c['pass'] for c in checks)
 
     payload = {'phase': '9C-0b band provenance',
@@ -554,14 +579,18 @@ def main():
         s = c['storage']
         full = s['full_16_coef']
         print('  ' + c['label'])
-        print('    full 16 x %d           : %6d' % (s['n_coef_full'], full))
-        print('    6 significant elements : %6d  (%.2fx)'
+        print('    full 16 x %d           : %6d  (1.00x)'
+              % (s['n_coef_full'], full))
+        print('    full axis, 10 elements : %6d  (%.2fx)   [<= 1.2e-3 (*) elements dropped]'
+              % (s['ten_element_full'], full / s['ten_element_full']))
+        print('    full axis, 6 elements  : %6d  (%.2fx)   [costs 0.6-1.2e-2, NOT free]'
               % (s['six_element_full'], full / s['six_element_full']))
         for crit in CRITERIA:
-            v = s['per_entry_%.3f' % crit]
-            print('    per-entry @ %.3f       : %6d  (%.2fx)'
-                  % (crit, v, full / v))
-        print('    drop zero imaginary    : %6d  (2.00x)' % full)
+            v16 = s['per_entry_%.3f' % crit]
+            v10 = s['per_entry_%.3f_10elem' % crit]
+            v6 = s['per_entry_%.3f_6elem' % crit]
+            print('    per-entry @ %.3f, 16/10/6: %6d / %6d / %6d  (%.2fx / %.2fx / %.2fx)'
+                  % (crit, v16, v10, v6, full / v16, full / v10, full / v6))
     print()
     print('tail above the M11 band (theta < 90 deg fraction of tail energy):')
     for c in cells:
