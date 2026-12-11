@@ -1,4 +1,7 @@
 {
+    "peacock.color": "#0a5f61",
+    "workbench.colorTheme": "GitHub Plus",
+    "workbench.preferredDarkColorTheme": "Dark+",
     "workbench.colorCustomizations": {
         "activityBar.activeBackground": "#0f8c8f",
         "activityBar.activeBorder": "#e7e7e7",
@@ -27,6 +30,5 @@
         "titleBar.activeForeground": "#e7e7e7",
         "titleBar.inactiveBackground": "#0a5f6199",
         "titleBar.inactiveForeground": "#e7e7e799"
-    },
-    "peacock.color": "#0a5f61"
+    }
 }
