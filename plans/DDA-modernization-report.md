@@ -2817,7 +2817,10 @@ Two reusable side findings:
   so elements below ‖M11‖/n are automatically at the floor) is algebra and does
   not depend on the cell set; the 1.049 / 0.902 numbers do, and a larger-x or
   x=10 dump would be needed to say whether the padded-axis 10 % is reproducible.
-  The x5-edge cell is the known 9A model-invalid orientation (|g|/|f| = 1.73).
+  **Deferred — not scheduled** (2026-12-11): no decision depends on that number and
+  the export axis is accuracy-bound anyway (9C-0e), so this is recorded as a
+  curiosity, not as open work.  The x5-edge cell is the known 9A model-invalid
+  orientation (|g|/|f| = 1.73).
 
 ---
 
