@@ -1507,7 +1507,9 @@ in the nc metadata; <code>rawdata2average</code> reconstructs <span class="arith
  ARTS/RTTOV-side implementation; Phase-8.8 export caps already deliver 15× without any of
  that.</li>
 <li>Before building it, 9B must benchmark against a plain adaptive-eps re-balance (no model) —
- Phase-8's laws already capture part of the same trend.</li>
+ Phase-8's laws already capture part of the same trend. <strong>SUPERSEDED by Phase 9E
+ (§1.9.11): that baseline is worth exactly nothing — the shipped single-tolerance rule is
+ already allocation-optimal, so 9B has no free alternative to beat.</strong></li>
 </ul>
 <h3 id="198-why-the-split-cannot-be-shipped-at-mueller-level-phase-9c-0a">1.9.8 Why the split cannot be shipped at Mueller level (Phase 9C-0a)</h3>
 <p>§1.9.7 rules out shipping the model's <em>SH tail</em>. The remaining SSDB hope was the other
@@ -1883,6 +1885,85 @@ at <span class="arithmatex">\(\theta_{\mathrm{scat}}=0°\)</span> and <span clas
   of up to <span class="arithmatex">\(0.755°\)</span> in <span class="arithmatex">\(\theta\)</span> and <span class="arithmatex">\(0.986°\)</span> in <span class="arithmatex">\(\phi\)</span>; effect
   <span class="arithmatex">\(\le2\cdot10^{-3}\|M_{11}\|\)</span> at <span class="arithmatex">\(l\le40\)</span> and 5–16 % in the far tail (gotcha #40).</li>
 </ul>
+<h3 id="1911-the-tolerance-re-balance-is-not-a-lever-phase-9e">1.9.11 The tolerance re-balance is not a lever (Phase 9E)</h3>
+<p>§1.9.7 told the reader that before building 9B one should benchmark against "a plain
+adaptive-eps re-balance (no model)". That sentence was the last unpriced item in the Phase-9
+argument, and <code>analysis/phase9e_eps_rebalance.py</code> (run on the Phase-9A dumps, <strong>no ADDA
+solve</strong>) prices it: the re-balance is worth <strong>nothing</strong>.</p>
+<p>The thing to re-balance is the production error criterion, which spends one <em>absolute</em>
+tolerance on all 16 Mueller elements (<code>spherical_harmonics_for_adda.py:346-364</code>):</p>
+<div class="arithmatex">\[
+\varepsilon_m \;=\; \lVert M_{11}\rVert\cdot\varepsilon_{\text{sphexp}},
+\qquad \lVert M_{11}\rVert = \Big(\int M_{11}^2\sin\theta\,\mathrm{d}\Omega\Big)^{1/2},
+\qquad \text{every element } i:\ \delta_i \le \varepsilon_m
+\tag{1.9.17}
+\]</div>
+<p>so every element is bought at the same absolute price although their norms differ by orders
+of magnitude.  The natural candidates are a per-element <em>relative</em> tolerance and a shared
+squared budget allocated by element norm.  Both are <strong>strictly worse than what ships</strong>:
+neither has a single allocation that matches the production accuracy anywhere.</p>
+<p>The optimiser settles the question.  Because
+<span class="arithmatex">\(\text{err}_{\text{full}} = \sqrt{\sum_i\delta_i^2}/\lVert M_{11}\rVert\)</span> is exactly the
+production <code>rel_error</code> combined in quadrature, minimising coefficient count at fixed
+accuracy is <em>separable</em>, so a Lagrangian
+<span class="arithmatex">\(\arg\min_n\,[\,c_i(n) + \lambda\,\delta_i(n)^2\,]\)</span> swept over <strong>all</strong> its breakpoints traces
+the Pareto front of every possible element-wise allocation.  Its best equal-accuracy point
+costs <span class="arithmatex">\(1.00\times\)</span> production (two of three cells) and <span class="arithmatex">\(1.05\times\)</span> on the third; an
+independent greedy descent from the shipped allocation finds <strong>no improving move at all</strong>.</p>
+<p>The reason is visible in the shipped bands themselves:</p>
+<table>
+<thead>
+<tr>
+<th>cell</th>
+<th>production bands (M11…M44, row-major)</th>
+<th>at the <span class="arithmatex">\(n=2\)</span> floor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x=2 face</td>
+<td>10, 8, 2, 2, 8, 10, 2, 2, 2, 2, 9, 7, 2, 2, 7, 9</td>
+<td>8/16</td>
+</tr>
+<tr>
+<td>x=5 face</td>
+<td>24, 2, 2, 2, 2, 24, 2, 2, 2, 2, 25, 2, 2, 2, 2, 25</td>
+<td><strong>12/16</strong></td>
+</tr>
+<tr>
+<td>x=5 edge</td>
+<td>26, 129, 130, 18, 129, 113, 113, 157, 130, 113, 113, 156, 17, 156, 156, 24</td>
+<td>0/16</td>
+</tr>
+</tbody>
+</table>
+<p>At <span class="arithmatex">\(x=5\)</span> face the only elements carrying cost are <span class="arithmatex">\(M_{11}, M_{22}, M_{33}, M_{44}\)</span>; the other
+twelve are already free.  A relative rule therefore has nothing to loosen that is not already
+at the floor, and tightening the four diagonals is precisely what the accuracy criterion
+punishes.  The absolute tolerance (1.9.17) is <em>self-balancing</em> for this field: elements far
+below <span class="arithmatex">\(\lVert M_{11}\rVert\)</span> are over-served at zero cost, which is exactly why there is no
+budget to reclaim.</p>
+<p>Two reusable facts came out of the measurement:</p>
+<ul>
+<li><strong><span class="arithmatex">\(g\)</span> is never a binding criterion.</strong>  <span class="arithmatex">\(g\)</span> needs only the <span class="arithmatex">\(l=0,1\)</span> moments of the
+  <span class="arithmatex">\(\phi\)</span>-averaged <span class="arithmatex">\(M_{11}\)</span>, so any band-limit <span class="arithmatex">\(\ge 1\)</span> preserves it:
+  <span class="arithmatex">\(\Delta g/g \approx 10^{-16}\)</span> at production on all three cells.  Any accuracy argument
+  about the SH store is an <span class="arithmatex">\(\text{err}_{\text{full}}\)</span> (or <span class="arithmatex">\(\text{err}_{\text{peak}}\)</span>)
+  argument, never a <span class="arithmatex">\(g\)</span> argument.</li>
+<li><strong><span class="arithmatex">\(\text{err}_{\text{peak}}\)</span> at production is 0.0094 / 0.0116 / 0.2515.</strong>  The x=5-edge cell
+  repeats §1.9.9's lesson at vertex level: satisfying the <span class="arithmatex">\(\sin\theta\)</span>-weighted criterion to
+  1.9 % while the forward lobe is 25 % wrong, because <span class="arithmatex">\(\sin\theta\to0\)</span> discounts exactly the
+  region the peak occupies.</li>
+</ul>
+<p>Method note worth stealing: the whole cost/accuracy trade-off follows from the per-element
+curves <span class="arithmatex">\(\delta_i(n)\)</span>, and those come from <strong>one</strong> shtns analysis per element — masking the
+coefficients with <span class="arithmatex">\(l&gt;n\)</span> and re-synthesising is identical to a fresh lower-ntrunc analysis
+(verified to <span class="arithmatex">\(1.4\cdot10^{-14}\)</span>).  The curve also reproduces the production truncation
+exactly (10 / 25 / 129, <span class="arithmatex">\(\Delta=0\)</span>, against both the dumps' record and a live
+<code>expand_mueller_2_spharmonics</code> call), which is what makes the comparison safe to quote.</p>
+<p>Consequence: <strong>9B has no free baseline.</strong>  If the peak model is ever built it is measured
+against the shipped rule, and the shipped rule cannot be improved by rearranging tolerances —
+the only remaining lever is changing <em>what is stored</em> (§1.9.4).</p>
 <hr />
 <h1 id="part-2-architecture-data-flow">Part 2 — Architecture &amp; data flow</h1>
 <h2 id="21-aro-call-graph-production-path">2.1 ARO call graph (production path)</h2>
@@ -2305,6 +2386,11 @@ casually; a new golden requires re-deriving the noise budget.</p>
 <td>Mie triple-anchor ≤<span class="arithmatex">\(5\cdot10^{-16}\)</span>; ADDA Cext vs analytic 0.23%/1.33% at dpl 70; calibration c=1.005/1.008 (cross-x dev 0.55%); far-field origin = scatterer center (0.000 lattice); port check ≤<span class="arithmatex">\(7.4\cdot10^{-11}\)</span></td>
 </tr>
 <tr>
+<td>tolerance re-balance vs the peak model (Phase 9E)</td>
+<td><code>analysis/phase9e_eps_rebalance.py</code> → <code>phase9e_eps_rebalance.json</code>, <code>_table.txt</code></td>
+<td><strong>12/12 gates PASS, hypothesis REFUTED at 1.00×</strong>: the best equal-accuracy element-wise reallocation of <code>eps_sphexp</code> costs the same as the shipped single-tolerance rule (1.00× x=2 / x=5 face, 1.05× x=5 edge; greedy descent finds no improving move), per-element-relative and shared-budget rules are strictly worse everywhere; anchor = error-vs-band curve reproduces the production truncation exactly (10/25/129, Δ=0) (report §9.11)</td>
+</tr>
+<tr>
 <td>end-to-end operational re-validation (Phase 9D)</td>
 <td><code>analysis/phase9d_revalidate.py</code> → <code>phase9d_revalidate.json</code>, <code>_status.txt</code></td>
 <td><strong>192/192 PASS</strong>: 6 golden cases bit-identical under 1.4.0; 4 ARO habits solved end-to-end (x = 0.09…0.87) with Cext within 1.03–1.14× the volume-equivalent Mie sphere and mirror fill fractions 0.276 / 0.525 / 1.0 / 1.0 vs the <span class="arithmatex">\(1-2^{-k}\)</span> law; TRO <code>-orient avg</code> Qext/Qabs ordered (Mie ratio 1.12) + 181-row mueller; SSDB export 38 files, <code>beta_0.9.1</code>, finite <code>phaMat</code>/<code>backMat</code> (report §9.8)</td>
@@ -2594,6 +2680,7 @@ Missing config keys degrade to <code>'n/a'</code> (<code>getattr(ac, …, 'n/a')
 <li><strong>The 19 in <code>phaMat_data_real</code> is the INCIDENCE grid, not a scattering-angle resolution limit (Phase-9C-0b retraction).</strong> The variable's axes are <code>(phaMatElem, aa_inc, za_inc, sph_coeffs_scat)</code>: <code>za_inc</code>/<code>aa_inc</code> are <em>incoming</em> directions, and ALL outgoing-direction dependence — forward peak included — sits on the SH coefficient axis (per-cell export cap per §1.6.1: 40/45 slots at <span class="arithmatex">\(x\)</span>=0.09/0.19; the <strong>M11</strong> effective band is 2 — the cap is filled by the mixed elements, see gotcha #39). The 19-point <em>scattering</em> grid exists only in <code>assp.py</code>'s conversion (<code>za_sca := za_inc</code>, ARTS convention) and interpolates the synthesised field down; p(0) survives to <span class="arithmatex">\(5\cdot10^{-15}\)</span> (<span class="arithmatex">\(\theta=0\)</span> is a node) and only the between-node lobe shape costs anything, growing with <span class="arithmatex">\(x\)</span> (§1.9.9). An early reading inverted this and a section erratum followed — read the axis labels before claiming anything about "database angular resolution" (report §9.7 errata, <code>analysis/phase9c19_reader_check.py</code>).</li>
 <li><strong>The SH band of the stored phase matrix is set by the lab-frame Stokes rotation, not by the phase function.</strong> "The ARO field needs only band 2–3" is an <strong>M11-only</strong> fact: at the delivered 886 GHz cells M11 stops at <span class="arithmatex">\(l=2\)</span>, but the Stokes-rotation-mixing elements (M12/M21/M22/M33) need <span class="arithmatex">\(l=39\)</span>–<span class="arithmatex">\(45\)</span>, i.e. the whole export-capped axis — so the 40/45 slots are content, not padding, and the tail is broadband (forward energy fraction 0.47–0.68), not the forward peak. The band is <strong>not</strong> produced by the solver either: the vertex store of the same runs has <code>max_ntrunc</code> = 23 (HongPlate_Id9) / 3 (LiuSectorSnowflake_Id3). A smooth band-4 Mueller input emerges from <code>mueller2phase_reexpand</code> already at <span class="arithmatex">\(l\approx10\)</span>–<span class="arithmatex">\(20\)</span> (pointwise Stokes rotation) and its tail then <strong>converges</strong> with the analysis grid rather than vanishing — the rotation of the polarisation frame generates a power law, see gotcha #40 / §1.9.10; the earlier "resampling artifact" reading is retracted. Storage: per-entry truncation at the 0.5 % criterion is <span class="arithmatex">\(4.73\)</span>–<span class="arithmatex">\(4.77\times\)</span> for the twelve band-limited entries (both coefficient parts are genuinely needed — <span class="arithmatex">\(|\mathrm{Im}|/|\mathrm{Re}|\approx0.4\)</span>), while M12/M21/M22/M33 need a <strong>longer</strong> axis than the export cap. Element-count reduction is <strong>not</strong> an independent lever: M13/M23/M31/M32 sit at <span class="arithmatex">\(0.6\)</span>–<span class="arithmatex">\(1.2\times10^{-2}\|M_{11}\|\)</span> (above the criterion), and the six fringe elements M14/M24/M34/M41/M42/M43, though only <span class="arithmatex">\(\le1.2\times10^{-3}\|M_{11}\|\)</span> (not zero), already fall to band 0 under per-entry banding, so dropping them changes the count by <span class="arithmatex">\(&lt;1\%\)</span>. Never quote a single number for "the band" without naming the element (report §9.9, <code>analysis/phase9c19_band_provenance.py</code>).</li>
 <li><strong>The laboratory scattering-plane basis has no spectral gap — the SH axis of the mixed elements is intrinsic, and today's cap truncates them.</strong> The product must store the <strong>rotated</strong> phase matrix (SSDB/ARTS/RTTOV convention: laboratory scattering-plane polarisation basis); the producer's pointwise Stokes rotation <span class="arithmatex">\(R(-\Phi_2)MR(+\Phi_1)\)</span> is a <em>convolution</em> in SH space, and <span class="arithmatex">\(\Phi(\hat n,\hat k)\)</span> is singular at <span class="arithmatex">\(\theta_{\mathrm{scat}}=0/180\)</span> (the scattering plane is undefined there — the same singularity behind Brath et al.'s warning about the exact backscatter direction, §1.8/Phase 6). Measured (<code>analysis/phase9c19_rotation_tail.py</code>, report §9.10): per-<span class="arithmatex">\(l\)</span> amplitude <span class="arithmatex">\(\propto l^{-1.4}\)</span> and Parseval tail <span class="arithmatex">\(\propto l^{-1.1}\)</span> from a <em>band-4</em> input; interpolation-free reference ≡ production to <span class="arithmatex">\(2.0\cdot10^{-3}\|M_{11}\|\)</span> (<span class="arithmatex">\(l\le40\)</span>); discarded tail <span class="arithmatex">\(1.85\cdot10^{-2}\|M_{11}\|\)</span> at the delivered <span class="arithmatex">\(l=40\)</span> cap, needing <span class="arithmatex">\(l\approx136\)</span>–<span class="arithmatex">\(142\)</span> for 0.5 % and <span class="arithmatex">\(l\approx320\)</span> for 0.1 %. Do <strong>not</strong> "optimise" by storing the unrotated Mueller matrix: the consumer needs the same tail and cannot do the convolution. Related latent defect: in <code>mueller2phase_reexpand</code> the rotation angles are tabulated on a uniform lat/lon grid (183×365 for <code>grid_size=181</code>, poles included, <span class="arithmatex">\(\phi=0/360\)</span> duplicated) while the field values live on a shtns Gauss grid (182×365; both the k%5==0 and the off-diagonal branch land on that same Gauss grid), so index by index the angle is taken up to <span class="arithmatex">\(0.755°\)</span> off in <span class="arithmatex">\(\theta\)</span> and <span class="arithmatex">\(0.986°\)</span> off in <span class="arithmatex">\(\phi\)</span>; effect measured at <span class="arithmatex">\(\le2\cdot10^{-3}\|M_{11}\|\)</span> for <span class="arithmatex">\(l\le40\)</span> and 5–16 % in the far tail — worth fixing for hygiene, not the source of the tail.</li>
+<li><strong>Re-allocating <code>eps_sphexp</code> across the 16 Mueller elements saves nothing, and <code>dg</code> is never a binding accuracy criterion.</strong> The per-vertex expansion (<code>spherical_harmonics_for_adda.py:346-364</code>) sets ONE absolute tolerance <code>eps_m = ‖M11‖·eps_sphexp</code> for all 16 elements, so the obvious optimisation — give the small elements a looser share and the big ones a tighter share — looks like free money. It is not: measured by an exact separable optimiser (Lagrangian <code>argmin_n[c_i(n) + λ·δ_i(n)²]</code> over all breakpoints) plus an independent greedy descent, the best equal-accuracy reallocation costs <strong>1.00×</strong> production at x=2 and x=5 face and <strong>1.05×</strong> at x=5 edge, and per-element-<em>relative</em> or shared-budget rules have <strong>no</strong> feasible point at all (<code>analysis/phase9e_eps_rebalance.py</code>, report §9.11). Cause, visible in the shipped bands: at x=5 face only M11/M22/M33/M44 need <span class="arithmatex">\(n&gt;2\)</span> (24/24/25/25) and the other twelve elements sit at the <span class="arithmatex">\(n=2\)</span> floor — an absolute tolerance is <em>self-balancing</em> for this field, over-serving the small elements at zero cost. So the single-tolerance rule is already allocation-optimal and must be the baseline for any future storage work, not a strawman. Separately: <strong><code>dg</code>/g is exactly preserved by any band-limit ≥ 1</strong> (it needs only the <span class="arithmatex">\(l=0,1\)</span> moments of the φ-averaged M11; measured <span class="arithmatex">\(10^{-16}\)</span> at production), so never cite it as a reason to keep coefficients — and conversely the production norm, which carries <span class="arithmatex">\(\sin\theta\)</span>, is blind to the forward lobe even at <em>vertex</em> level (x=5 edge: <code>err_full</code> 0.019 while <code>err_peak</code> 0.25, cf. gotcha #38/§1.9.9). Method to reuse: <span class="arithmatex">\(\delta_i(n)\)</span> for all <span class="arithmatex">\(n\)</span> comes from ONE shtns analysis per element — masking <span class="arithmatex">\(l&gt;n\)</span> and re-synthesising equals a fresh lower-ntrunc analysis to <span class="arithmatex">\(1.4\cdot10^{-14}\)</span>, and the resulting curve reproduces the production truncation exactly (Δ = 0).</li>
 </ol>
 <h1 id="appendix-e-baseline-simulation-results">Appendix E — Baseline simulation results</h1>
 <p>The frozen regression set behind §4.1: six ADDA runs mirroring the exact CLI of

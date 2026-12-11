@@ -1,0 +1,48 @@
+# Phase 9E — tolerance re-balance vs the production eps rule
+# production rule: ONE absolute tolerance eps_m = ||M11||*eps_sphexp for
+# all 16 Mueller elements (spherical_harmonics_for_adda.py:349).
+# cost: sum = per-element vlen store (internal mueller_data.nc);
+#       pad = single padded axis x16 (the SSDB product).
+# ratios are cost(equal-or-better accuracy)/cost(production); <1 is a win.
+
+cell             x  rule                                ratio_sum  ratio_pad
+
+# HP_x2_face   x=2.00  ||M11||=1.7375e+01  production bands [10, 8, 2, 2, 8, 10, 2, 2, 2, 2, 9, 7, 2, 2, 7, 9]
+#   sum 452  pad 1056  max_ntrunc 10  (8/16 elements at the n=2 floor)   err_full 0.0100  err_peak 0.0094  dg 5.4e-16
+HP_x2_face     2.0  production (reference)                     -         -
+HP_x2_face     2.0  own_rel                                 none      none
+HP_x2_face     2.0  rss_prop                                none      none
+HP_x2_face     2.0  lagrange                               1.000     1.000
+HP_x2_face     2.0  descent (greedy, exact search)         1.000     1.000
+
+
+# HP_x5_face   x=5.02  ||M11||=6.8458e+02  production bands [24, 2, 2, 2, 2, 24, 2, 2, 2, 2, 25, 2, 2, 2, 2, 25]
+#   sum 1424  pad 5616  max_ntrunc 25  (12/16 elements at the n=2 floor)   err_full 0.0101  err_peak 0.0116  dg 1.5e-16
+HP_x5_face     5.0  production (reference)                     -         -
+HP_x5_face     5.0  own_rel                                 none      none
+HP_x5_face     5.0  rss_prop                                none      none
+HP_x5_face     5.0  lagrange                               1.000     1.000
+HP_x5_face     5.0  descent (greedy, exact search)         1.000     1.000
+
+
+# HP_x5_edge   x=5.02  ||M11||=7.3408e+02  production bands [26, 129, 130, 18, 129, 113, 113, 157, 130, 113, 113, 156, 17, 156, 156, 24]
+#   sum 111376  pad 200976  max_ntrunc 157  (0/16 elements at the n=2 floor)   err_full 0.0192  err_peak 0.2515  dg 5.0e-16
+HP_x5_edge     5.0  production (reference)                     -         -
+HP_x5_edge     5.0  own_rel                                 none      none
+HP_x5_edge     5.0  rss_prop                                none      none
+HP_x5_edge     5.0  lagrange                               1.049     0.902
+HP_x5_edge     5.0  descent (greedy, exact search)         1.000     1.000
+
+# gates
+# PASS  G1 Mueller port vs dump M11   worst rel max-dev 3.14e-07 over 3 cells
+# PASS  G2 mask-then-synth == fresh ntrunc analysis   worst rel diff 1.4e-14 (n = 3,10,25,60,120)
+# PASS  G2b vectorised 16-element metric == spha.twoD_int   worst rel diff 4.2e-16 over 16 elements
+# PASS  G3 HP_x2_face: curve reproduces production ntrunc_full   curve 10 vs dump 10 (comps (0, 1, 10) -> [10  8  9])
+# PASS  G4 HP_x2_face: cost monotone in budget scale   non-monotone: none
+# PASS  G5 HP_x2_face: no rule beats the two solvers; solvers agree   descent 452, Lagrangian 452, spread 1.00; no rule undercuts it
+# PASS  G3 HP_x5_face: curve reproduces production ntrunc_full   curve 25 vs dump 25 (comps (0, 1, 10) -> [24  2 25])
+# PASS  G4 HP_x5_face: cost monotone in budget scale   non-monotone: none
+# PASS  G5 HP_x5_face: no rule beats the two solvers; solvers agree   descent 1424, Lagrangian 1424, spread 1.00; no rule undercuts it
+# PASS  G3 HP_x5_edge: curve reproduces production ntrunc_full   curve 129 vs dump 129 (comps (0, 1, 10) -> [ 26 129 113])
+# PASS  G4 HP_x5_edge: cost monotone in budget scale   non-monotone: none
+# PASS  G5 HP_x5_edge: no rule beats the two solvers; solvers agree   descent 111376, Lagrangian 116823, spread 0.95; no rule undercuts it

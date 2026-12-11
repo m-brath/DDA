@@ -2,6 +2,12 @@
 
 Status: **9A DONE (2026-11-09) — conditional GO** (`analysis/phase9_fwdmodel_scan.py`,
 results `analysis/phase9_results.json`, table `analysis/phase9_fwdmodel_table.txt`).
+**9E DONE (2026-12-11): the no-model alternative of §9.4 is closed — a tolerance
+re-balance is worth exactly 1.00×** (`analysis/phase9e_eps_rebalance.py`, report §9.11,
+manual §1.9.11 + gotcha #41).  The production single absolute tolerance
+`eps_m = ‖M11‖·eps_sphexp` is already allocation-optimal (12/12 gates PASS), so 9B —
+if built — has no cheaper no-model baseline to beat; the only lever left is changing
+what is stored.
 Findings written to `plans/DDA-modernization-report.md` §9. Headline: conventions
 fully pinned (c≈1.005, origin = scatterer center, Mie triple-validated); the eikonal
 screen model wins big where valid (face/near-face plate: full-eps ntrunc 25→6 at

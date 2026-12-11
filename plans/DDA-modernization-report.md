@@ -2675,6 +2675,152 @@ criterion unmet there (40 → needs 142; 45 → needs 136).
 
 ---
 
+## 9.11 9E: the "cheaper alternative" of §9.4 — a tolerance re-balance — priced and closed at 1.00× (2026-12-11)
+
+Prompt.  §9.4 closed Phase 9 with an unpriced alternative: *"since face/near-face
+wins are largest where ntrunc_full is largest, a pure adaptive-eps refinement
+re-balance (no model) could capture part of the same cost — not investigated
+here …; 9B should compare against that baseline before building the full
+hybrid."*  No number for it existed anywhere in the tree (§15.1 had to retract a
+fabricated "∼40×" in that same paragraph).  `analysis/phase9e_eps_rebalance.py`
+→ `phase9e_eps_rebalance.json` + `_table.txt` produces the number, on the
+existing Phase-9A dumps, **with no ADDA solve**.
+
+### What the production rule actually spends
+
+`expand_mueller_2_spharmonics` (`spherical_harmonics_for_adda.py:346-364`) sets
+**one absolute tolerance for all 16 elements**: `eps_m = ‖M11‖ · eps_sphexp`,
+where `‖M11‖ = sqrt(∫M11² sinθ dΩ)`.  Every element is therefore bought at the
+same absolute price, while their norms differ by orders of magnitude (§9.6:
+`max|M12|/max M11 = 6.9e-3`, `max|M34|/max M11 = 2.5e-3` at x=5 face).  That
+asymmetry is the only thing a re-balance could exploit, so the experiment is:
+**which direction is the budget mis-allocated in, and by how much?**
+
+### Method — the whole trade-off from one analysis per element
+
+Cost is fixed by the per-element error-vs-band curves δᵢ(n).  Those are measured
+by band-limiting a single full-band analysis — mask the coefficients with l > n
+and re-synthesise — which is **identical** to a fresh lower-ntrunc shtns
+analysis (gate G2: worst relative difference 1.4e-14; the vectorised 16-element
+form of the metric reproduces `spha.twoD_int` to 4e-16, gate G2b).  So the
+entire curve comes for free and every allocation is a lookup, not a solve.
+
+The curve reproduces production exactly: the smallest band meeting `eps_m`,
+maxed over the components (0, 1, 10) that `max_ntrunc_pipeline` uses, equals
+the dumps' recorded `ntrunc_full` **and** a live `expand_mueller_2_spharmonics`
+call on all three cells — 10 / 25 / 129, Δ = 0 (gate G3).  That anchor is what
+makes the rest of the section trustworthy.
+
+Rules compared, each swept over a budget scale k, plus an exact optimiser:
+
+| rule | tolerance |
+|---|---|
+| `production` | `T_i = k·‖M11‖` — what ships today |
+| `own_rel` | `T_i = k·‖M_i‖` — per-element relative |
+| `rss_prop` | `T_i = k·‖M11‖·‖M_i‖/‖M‖_F` — shared squared budget, allocated by element norm |
+| `lagrange` | per-element `argmin_n [c_i(n) + λ·δ_i(n)²]` over **all** λ breakpoints |
+
+`err_full = sqrt(Σᵢ δᵢ²)/‖M11‖` is exactly the production `rel_error` combined
+in quadrature, so minimising cost at fixed `err_full` is **separable** and the
+Lagrangian traces the Pareto front of *every* element-wise allocation.  Sweeping
+the adjacent-n crossings (not a geometric λ grid) is essential — the coarse grid
+missed lattice points and produced a spurious "a fixed rule beat the bound".
+Because a Lagrangian still cannot reach non-convex front points, a second,
+independent greedy descent is run from the shipped allocation.  The two agree
+(gate G5), and no fixed rule undercuts either.
+
+Accuracy is judged on the reconstructed field, never on the tolerance label:
+`err_full` (production's own criterion), `err_peak` (unweighted, θ ≤ 40°, the
+guard the sinθ norm is blind to) and `dg`.
+
+### Result: REFUTED at 1.00×
+
+Cost ratio at equal-or-better accuracy on **all three** criteria simultaneously
+(<1 would be a win); `sum` = per-element vlen store (internal `mueller_data.nc`),
+`pad` = the single padded axis ×16 (the SSDB product):
+
+| cell | x | `own_rel` | `rss_prop` | `lagrange` sum / pad | greedy descent |
+|---|---|---|---|---|---|
+| HP x2 face | 2.0 | no feasible point | no feasible point | **1.000** / 1.000 | 1.000 |
+| HP x5 face | 5.0 | no feasible point | no feasible point | **1.000** / 1.000 | 1.000 |
+| HP x5 edge | 5.0 | no feasible point | no feasible point | 1.049 / 0.902 | 1.000 |
+
+The greedy descent finds **no improving move at all** anywhere (1 pass, nothing
+accepted), and the front is dense (1384 / 941 / 2502 distinct allocations from
+8357 / 8024 / 8276 λ breakpoints) — this is not an undersampled search.
+
+**Why there is nothing to take back** — the production bands explain it directly:
+
+| cell | production bands (M11…M44, row-major) | at the n=2 floor |
+|---|---|---|
+| x2 face | 10, 8, 2, 2, 8, 10, 2, 2, 2, 2, 9, 7, 2, 2, 7, 9 | 8/16 |
+| x5 face | 24, 2, 2, 2, 2, 24, 2, 2, 2, 2, 25, 2, 2, 2, 2, 25 | **12/16** |
+| x5 edge | 26, 129, 130, 18, 129, 113, 113, 157, 130, 113, 113, 156, 17, 156, 156, 24 | 0/16 |
+
+At x=5 face the *only* elements carrying cost are M11, M22, M33, M44 (24/24/25/25)
+and the other twelve are already at the floor — a relative rule has nothing to
+loosen that is not already free, and tightening the four diagonals is exactly
+what `err_full` measures.  That is why both relative rules are **strictly worse
+than production everywhere** (they buy accuracy nobody asked for on the small
+elements), and why the optimum is the shipped rule.
+
+Two reusable side findings:
+
+1. **`dg` is never a binding criterion.**  g needs only the l = 0,1 moments of
+   the φ-averaged M11, so any band-limit ≥ 1 preserves it: measured
+   `dg ≈ 1e-16` at production on all three cells.  Any accuracy argument about
+   the SH store is an `err_full` (or `err_peak`) argument, never a g argument.
+2. **`err_peak` at production is 0.0094 / 0.0116 / 0.2515.**  The x5-edge cell
+   reproduces §9.7's lesson at the *vertex* level: a field can satisfy the
+   production sinθ-weighted criterion at 1.9 % while its forward lobe is 25 %
+   wrong, because sinθ → 0 discounts exactly the region the peak lives in.
+
+### Consequences
+
+* **§9.4's alternative is closed.**  A "pure adaptive-eps refinement re-balance"
+  is not a cheaper route to the Phase-9 savings — it does not exist at this
+  accuracy criterion.  Today's single-`eps_m` rule is already allocation-optimal
+  for the (cost, err_full) pair.
+* **9B therefore has no free baseline to beat.**  If 9B is ever built it is
+  compared against the shipped rule, and the shipped rule cannot be improved by
+  re-arranging tolerances — the only lever left is changing *what is stored*,
+  which is the (internally viable, externally NO-GO) model+residual idea of
+  §9.4/§9.6.
+* **One nonzero signal, not actionable.**  At x5 edge only, flattening the bands
+  shrinks the padded axis 157 → 149 (−10 % of the SSDB `pad` metric) for +5 % of
+  the total coefficients.  It is the §9A model-invalid grazing cell, it helps the
+  padded axis while hurting the per-element store, and band choice for that axis
+  is already governed by 9C-0e's accuracy-target discussion.  Recorded, not
+  pursued.
+* Latent, not demonstrated as a defect: `sph_expansion` returns the *last
+  bisection iterate* rather than the smallest band meeting `eps`.  On all three
+  cells it coincided with the curve's answer (Δ = 0), so nothing is wrong today;
+  the curve is simply the cleaner definition if that code is ever touched.
+
+### Files, gates, caveats
+
+* `analysis/phase9e_eps_rebalance.py` (reruns in ~90 s, no ADDA).  Outputs:
+  `phase9e_eps_rebalance.json` (per-element bands + norms, the full δ(n) curves,
+  the front as a column envelope; `--full` writes the raw 941–2502-point front),
+  `phase9e_eps_rebalance_table.txt` (self-contained: production bands, costs,
+  metrics and the gate list).
+* Gates, **12/12 PASS**: G1 port (3.1e-7), G2 mask == fresh analysis (1.4e-14),
+  G2b vectorised metric == `spha.twoD_int` (4.2e-16), G3 curve == dump == live
+  production ntrunc (10/25/129, Δ = 0) × 3 cells, G4 cost monotone in scale
+  × 3, G5 solvers agree and no rule undercuts them × 3.  The re-balance
+  hypothesis is reported as `RESULTS['result']` (REFUTED), not as a gate: the
+  gates certify the measurement, and a refuted hypothesis is a finding (exit 0),
+  whereas a failed gate is a broken measurement (exit 1).
+* Scope: the three Phase-9A dumps are **one orientation each** (not the
+  icosphere), one frequency class (887 GHz), T = 230 K — inherited from the dump
+  script.  The *structural* statement (the tolerance is shared by construction,
+  so elements below ‖M11‖/n are automatically at the floor) is algebra and does
+  not depend on the cell set; the 1.049 / 0.902 numbers do, and a larger-x or
+  x=10 dump would be needed to say whether the padded-axis 10 % is reproducible.
+  The x5-edge cell is the known 9A model-invalid orientation (|g|/|f| = 1.73).
+
+---
+
 # 10. Repo slimming — `adda_shape_files/` purged from git history ✅ (2026-11-10)
 
 ## 10.1 Why

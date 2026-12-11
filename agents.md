@@ -273,6 +273,24 @@ reference patterns only.**
    4 new manual gotchas (#35 µm²-vs-m² `ext_mat_horiz_avg`, #36 no solver provenance in
    the vertex cache, #37 TRO radius-under-`deq` label and the missing TRO exporter) and a
    submission checklist in report §9.8. Report §9.8, manual §0.3/§3.6/§4.2.
+   **9E done (2026-12-11): the "cheaper alternative" of §9.4 — a tolerance re-balance
+   instead of a peak model — is priced and closed at 1.00×.** `analysis/phase9e_eps_rebalance.py`
+   (Phase-9A dumps, no ADDA solve, ~90 s) asks whether the SH budget could be cut by
+   re-allocating `eps_sphexp` across the 16 Mueller elements rather than modelling the peak.
+   **REFUTED.** Production sets ONE absolute tolerance `eps_m = ‖M11‖·eps_sphexp` on all 16
+   elements; per-element-relative and shared-budget rules have **no** feasible point at equal
+   accuracy, and an exact separable optimiser (Lagrangian over all λ breakpoints, 941–2502
+   front points) plus an independent greedy descent give best equal-accuracy cost **1.00×**
+   (x=2, x=5 face) / 1.05× (x=5 edge, and the descent finds *no* improving move). Cause is
+   structural: at x=5 face only M11/M22/M33/M44 need n>2 (24/24/25/25) and 12/16 elements sit
+   at the n=2 floor, so the absolute tolerance is already self-balancing. Two reusable facts:
+   **dg is exactly preserved by any band-limit ≥ 1** (measured 1e-16 — never cite it as a
+   reason to keep coefficients), and the sinθ-weighted production norm is blind to the lobe at
+   *vertex* level too (x=5 edge: err_full 0.019 vs err_peak 0.25). Consequence: **9B has no
+   free baseline** — the shipped rule is allocation-optimal and is the reference for any future
+   storage work. 12/12 gates PASS; the key anchor is that the error-vs-band curve reproduces
+   the production truncation exactly (10/25/129, Δ=0 vs both the dump record and a live
+   `expand_mueller_2_spharmonics` call). Report §9.11, manual §1.9.11 + gotcha #41.
 - **Project manual added** (`docs/DDA-manual.md`, 2026-11-06): the maintainer-facing
   single reference — physics theory, pipeline architecture/call graphs, config contract
   walkthrough, local/HPC runbooks, validation gates, gotcha catalogue. Read it alongside
