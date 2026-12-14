@@ -366,9 +366,10 @@ reads it (legacy 8-row configs still run but warn); new production TRO config
 by the voxel-exact XY closure of that grid); gate vs full-range twin PASS
 (≤1.4e-5 = Romberg tolerance; averaged Mueller ≤1e-13) — report §5.3.
 
-`adda_sub_control_gridref.py` + `acf.romberg_*` and
-`adda_orientational_avg_spharmonics_for_testing.py` are **deprecated** (header
-notes; do not extend — report §1.6-9).
+`acf.romberg_*` is **deprecated** (header notes; do not extend — report
+§1.6-9).  The dead development scripts `adda_sub_control_gridref.py` and
+`adda_orientational_avg_spharmonics_for_testing.py` were removed on 2026-12-14
+(nothing imported them; the phase-1 analysis found their Python-2 bugs).
 
 ### Support modules
 
@@ -381,8 +382,6 @@ notes; do not extend — report §1.6-9).
   functions over particle orientation.
 - `memory.py`, `posix_spawn.py`, `alldir_params.dat`, `scat_params.dat` — helpers/ADDA input files.
 - `sbatch_adda` — legacy Slurm wrapper for `adda_mpi` on Mistral.
-- `NetCDF_export_testscript*.py`, `adda_orientational_avg_spharmonics_for_testing.py` —
-  test/validation scripts for the export and the harmonic averaging.
 
 ## Compute Environment
 

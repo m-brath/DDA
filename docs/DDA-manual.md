@@ -111,7 +111,7 @@ DDA/
 │   ├── adda_orientational_avg_spharmonics_functions.py  (aoa) ARO orientation averaging
 │   ├── spherical_harmonics_for_adda.py   (spha) shtns SH expansion machinery
 │   ├── icosphere_grid.py       (ico) orientation-sampling grids
-│   └── old_configs/, *_for_testing.py, adda_sub_control_gridref.py  ← ARCHIVE, do not extend
+│   └── old_configs/  ← ARCHIVE, do not extend
 ├── adda/                       ADDA 1.5.0-alpha3 (clone of m-brath/adda) ← NOT in git, §3.5
 ├── adda_1.4/                   ADDA 1.4.0 ← PRODUCTION BINARY (Phase-3) ← NOT in git, §3.5
 ├── adda_1.2/                   ADDA 1.2 (golden baselines made with it) ← NOT in git, §3.5
@@ -1769,10 +1769,10 @@ data (full schema: report §7.1).
 | `spherical_harmonics_for_adda.py` (spha), `icosphere_grid.py` (ico) | SH machinery, orientation grids | **active** |
 | `adda_orientational_avg_spharmonics_functions.py` (aoa) | post-processing averaging / phase-matrix re-expansion | **active** |
 | `adda_process_aro_particles[.py/_single.py]`, `adda2SSDBnetcdf_functions.py`, `definitions_for_netcdf.py` | post-processing + SSDB export | **active** (export gated behind env `SSDB_EXPORT_NETCDF=1`) |
-| `adda_sub_control_gridref.py`, `acf.romberg_alpha/gamma`, `adda_orientational_avg_spharmonics_for_testing.py` | old grid-refinement experiment | **deprecated — do not extend** |
+| `acf.romberg_alpha/gamma` | old grid-refinement experiment | **deprecated — do not extend** |
 | `posix_spawn.py` | fast process spawn (Linux ctypes; macOS subprocess branch) | active helper |
 | `memory.py`, `sbatch_adda` | legacy helpers | dormant |
-| `old_configs/`, `SSD_scripts_deprecated/`, `NetCDF_export_testscript*.py` | archives / one-off test scripts | **archive — never import** |
+| `old_configs/`, `SSD_scripts_deprecated/` | archives | **archive — never import** |
 
 ---
 
@@ -2215,7 +2215,7 @@ Numbered for reference; several carry the bug-fix that neutralized them.
 6. **shtns on osx-arm64**: conda-forge has no build; rebuild wheel in-env (`--no-build-isolation --no-deps`) against the env's fftw.
 7. **numpy-2 migration done** (Phase 2): `np.nan`, `np.complex128`, `trapezoid`, `np.tile`; `posix_spawn.py` has a macOS subprocess branch. Never reintroduce old aliases.
 8. **Config globals are exec-injected** — renaming a config global breaks the drivers silently; keep the field contract (§3.1).
-9. **Deprecated, do not extend**: `adda_sub_control_gridref.py`, `acf.romberg_*`, `adda_orientational_avg_spharmonics_for_testing.py`, `old_configs/`, `SSD_scripts_deprecated/`.
+9. **Deprecated, do not extend**: `acf.romberg_*`, `old_configs/`, `SSD_scripts_deprecated/`. (`adda_sub_control_gridref.py` and `adda_orientational_avg_spharmonics_for_testing.py` were dead development scripts and were removed 2026-12-14.)
 10. **TRO `liste` must have 9 rows** (row 8 = temperature). With 8 rows the folder name gets the flat index as `T####K` — now guarded by a loud warning; rebuild old-style configs instead.
 11. **TRO has no idempotency**: chunk ranges are re-run unconditionally; TRO `deq` folder field is the eq **radius** (legacy).
 12. **Mirror flags from the coarsest class only**; closure <1.000 fill-in = real shape error (~$1.5\cdot 10^{-4}$), not noise. Re-run `analysis/phase4_symmetry.py` when adding or regenerating shape files.

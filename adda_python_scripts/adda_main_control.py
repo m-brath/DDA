@@ -203,9 +203,6 @@ for T in temperatures:
 
 
             #python string classical method
-#            python_str=[script_path+'adda_sub_control_gridref.py',str(Tindex),
-#                     str(findex),str(Dindex),adda_config]
-
             #python string scanning method, regular grids
 #            python_str=[script_path+'adda_sub_control_spherical_approach.py',str(Tindex),
 #                     str(findex),str(Dindex),adda_config]
